@@ -110,7 +110,7 @@ func init() {
 		}
 	}
 	// 注册模型
-	orm.RegisterModel(new(models.PrometheusAlertDB), new(models.AlertRecord), new(models.AlertRouter), new(models.SysConfig))
+	orm.RegisterModel(new(models.PrometheusAlertDB), new(models.AlertRecord), new(models.AlertRouter), new(models.SysConfig), new(models.AlertSilence))
 	err := orm.RunSyncdb("default", false, true)
 	if err != nil {
 		logs.Error(err)

@@ -92,6 +92,7 @@
 				<th>告警消息摘要</th>
 				<th>原始消息 (Payload)</th>
 				<th>通道响应结果</th>
+                <th>静音</th>
               </tr>
               </thead>
               <tbody>
@@ -128,10 +129,48 @@
     </div>
   </div>
 
+  <div class="modal fade" id="silenceModal" tabindex="-1" aria-labelledby="silenceTitle">
+    <div class="modal-dialog modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="silenceTitle">告警静音</h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="关闭">&times;</button>
+        </div>
+        <div class="modal-body">
+          <label for="silenceAlert">告警实例</label>
+          <select class="form-control mb-3" id="silenceAlert"></select>
+          <label for="silenceMode">静音范围</label>
+          <select class="form-control mb-3" id="silenceMode">
+            <option value="once">仅本次触发</option>
+            <option value="labels">按标签匹配</option>
+          </select>
+          <p id="silenceOnceHint" class="small text-muted">匹配本次触发的完整标签和开始时间。下次重新触发时按正常策略转发。</p>
+          <fieldset id="silenceLabelFields">
+            <legend class="h6">选择匹配标签</legend>
+            <p class="text-muted small">所选标签均相等时静音。静音期间，匹配的触发和恢复通知均暂停转发。</p>
+            <div id="silenceLabels" class="mb-3"></div>
+          </fieldset>
+          <label for="silenceDuration">静音时长</label>
+          <select class="form-control mb-3" id="silenceDuration">
+            <option value="30">30 分钟</option>
+            <option value="60">1 小时</option>
+            <option value="240">4 小时</option>
+            <option value="1440">24 小时</option>
+          </select>
+          <div id="silenceRules"></div>
+          <div id="silenceError" class="text-danger" role="alert"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-primary" id="saveSilence">开启静音</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
 {{template "endhtml"}}
 <script>
   $(function () {
-    $("#recordTable").DataTable({
+    var table = $("#recordTable").DataTable({
       "processing": true,
       "serverSide": true,
       "ajax": {
@@ -156,6 +195,8 @@
           { "data": "Status", "render": function(data) {
               if (data === "success") {
                   return '<span class="badge badge-success p-2" style="font-size: 13px;"><i class="fas fa-check-circle"></i> 成功</span>';
+              } else if (data === "muted") {
+                  return '<span class="badge badge-secondary p-2">已静音</span>';
               } else if (data === "failed") {
                   return '<span class="badge badge-danger p-2" style="font-size: 13px;"><i class="fas fa-times-circle"></i> 失败</span>';
               } else if (data === "firing") {
@@ -187,6 +228,12 @@
               } else {
                   return '<span class="text-muted">-</span>';
               }
+          }},
+          { "data": "Silences", "render": function(options) {
+              if (!options || !options.length) return '—';
+              var active = options.some(function(option) { return option.Rules && option.Rules.length; });
+              return '<button type="button" class="btn btn-xs btn-outline-secondary silence-btn">' +
+                  (active ? '管理静音' : '设置静音') + '</button>';
           }}
       ],
       "columnDefs": [
@@ -227,6 +274,89 @@
             "last": "末页"
          }
       }
+    });
+
+    var selectedRow;
+    function currentAlert() {
+        return selectedRow.Silences[Number($('#silenceAlert').val())];
+    }
+    function showSilenceMode() {
+        var once = $('#silenceMode').val() === 'once';
+        $('#silenceLabelFields').toggle(!once);
+        $('#silenceOnceHint').toggle(once);
+        $('#silenceError').empty();
+    }
+    function showSilenceOptions() {
+        var alert = currentAlert();
+        var mode = $('#silenceMode');
+        mode.find('[value="once"]').prop('disabled', !alert.CanSilenceOnce);
+        mode.val(alert.CanSilenceOnce ? 'once' : 'labels');
+        showSilenceMode();
+        var labels = $('#silenceLabels').empty();
+        Object.keys(alert.Labels).sort().forEach(function(name) {
+            if (typeof alert.Labels[name] !== 'string' || !alert.Labels[name]) return;
+            var checkbox = $('<input>', {type: 'checkbox', value: name}).prop('checked', true);
+            $('<label class="d-block mb-1">').append(checkbox, document.createTextNode(' ' + name + ' = ' + alert.Labels[name])).appendTo(labels);
+        });
+        var rules = $('#silenceRules').empty();
+        (alert.Rules || []).forEach(function(rule) {
+            var scope = JSON.parse(rule.Scope);
+            var description = Object.keys(scope.Labels).map(function(name) {
+                return name + ' = ' + scope.Labels[name];
+            }).join('，');
+            var row = $('<div class="border rounded p-2 mb-2">').appendTo(rules);
+            $('<div>').text(description).appendTo(row);
+            if (scope.StartsAt) {
+                $('<div class="small text-muted">').text('仅本次触发 · ' + new Date(scope.StartsAt).toLocaleString()).appendTo(row);
+            }
+            $('<div class="small text-muted">').text('截止时间 ' + new Date(rule.ExpiresAt).toLocaleString()).appendTo(row);
+            $('<button type="button" class="btn btn-sm btn-outline-danger mt-1">').text('解除静音').on('click', function() {
+                if (window.confirm('确定解除这条静音规则？其他匹配的静音规则仍会生效。')) {
+                    submitSilence(0, [], rule.Key);
+                }
+            }).appendTo(row);
+        });
+        $('#silenceError').empty();
+    }
+    function submitSilence(minutes, labels, key) {
+        var controls = $('#silenceModal').find('button, select, input').prop('disabled', true);
+        $('#silenceError').empty();
+        $.post('/record/silence', {
+            id: selectedRow.Id,
+            index: currentAlert().Index,
+            minutes: minutes,
+            mode: $('#silenceMode').val(),
+            labels: JSON.stringify(labels),
+            key: key
+        }).done(function() {
+            $('#silenceModal').modal('hide');
+            table.ajax.reload(null, false);
+        }).fail(function(xhr) {
+            $('#silenceError').text(xhr.responseText || '静音操作失败');
+        }).always(function() {
+            controls.prop('disabled', false);
+        });
+    }
+    $('#recordTable').on('click', '.silence-btn', function() {
+        selectedRow = table.row($(this).closest('tr')).data();
+        var options = $('#silenceAlert').empty();
+        selectedRow.Silences.forEach(function(alert, index) {
+            var label = [alert.Labels.alertname, alert.Labels.job_name || alert.Labels.job, alert.Labels.instance, alert.StartsAt].filter(Boolean).join(' / ');
+            options.append(new Option(label || '告警 ' + (index + 1), index));
+        });
+        $('#silenceDuration').val('30');
+        showSilenceOptions();
+        $('#silenceModal').modal('show');
+    });
+    $('#silenceAlert').on('change', showSilenceOptions);
+    $('#silenceMode').on('change', showSilenceMode);
+    $('#saveSilence').on('click', function() {
+        var labels = $('#silenceLabels input:checked').map(function() { return this.value; }).get();
+        if ($('#silenceMode').val() === 'labels' && !labels.length) {
+            $('#silenceError').text('至少选择一个标签');
+            return;
+        }
+        submitSilence($('#silenceDuration').val(), labels, '');
     });
 
     // 加载下拉框选项数据

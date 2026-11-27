@@ -210,6 +210,36 @@ func (c *PrometheusAlertController) PrometheusAlert() {
 
 	var message string
 	if pMsg.Type != "" && PrometheusAlertTpl != nil {
+		if PrometheusAlertTpl.Tpluse == "Prometheus" {
+			rules, err := models.ActiveSilences(time.Now())
+			if err != nil {
+				logs.Error(logsign, "read alert silences:", err)
+			} else if len(rules) > 0 {
+				kept, muted := filterSilencedAlerts(p_alertmanager_json, rules)
+				if len(muted) > 0 {
+					if beego.AppConfig.String("AlertRecord") == "1" {
+						p_alertmanager_json["alerts"] = muted
+						payload, _ := json.Marshal(p_alertmanager_json)
+						models.AddRecord("Prometheus", pMsg.Type, "muted", "命中静音规则，未发送", "已静音", string(payload))
+					}
+					if len(kept) == 0 {
+						c.Data["json"] = "已静音"
+						c.ServeJSON()
+						return
+					}
+					p_alertmanager_json["alerts"] = kept
+					p_alertmanager_json["status"] = "resolved"
+					for _, raw := range kept {
+						alert, _ := raw.(map[string]interface{})
+						if alert["status"] == "firing" {
+							p_alertmanager_json["status"] = "firing"
+							break
+						}
+					}
+					p_json = p_alertmanager_json
+				}
+			}
+		}
 		//判断是否是来自 Prometheus的告警
 		if pMsg.Split != "false" && PrometheusAlertTpl.Tpluse == "Prometheus" {
 			//判断告警路由AlertRouter列表是否为空
@@ -224,8 +254,7 @@ func (c *PrometheusAlertController) PrometheusAlert() {
 			logs.Info(logsign, "[webhook] [processing] Start split and routing. Total alerts count:", len(Alerts_Value))
 			//拆分告警消息
 			for _, AlertValue := range Alerts_Value {
-				p_alertmanager_json["alerts"] = Alerts_Value[0:0]
-				p_alertmanager_json["alerts"] = append(p_alertmanager_json["alerts"].([]interface{}), AlertValue)
+				p_alertmanager_json["alerts"] = []interface{}{AlertValue}
 				//提取 prometheus 告警消息中的 label，用于和告警路由比对
 				xalert := AlertValue.(map[string]interface{})
 

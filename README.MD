@@ -80,9 +80,6 @@ PrometheusAlert 后端使用了 [beego](https://github.com/beego/beego) 框架�
 # 构建
 go build
 
-# 构建镜像，推送镜像，运行镜像
-docker built -t docker/docker-push/docker-test .
-
 # 本地测试运行
 cp conf/app-example.conf conf/app.conf # 复制配置文件
 go run main.go #或者直接使用bee run
@@ -115,6 +112,18 @@ curl http://localhost:8080/health
 ```
 
 <br/>
+
+### 从源码构建 Docker 镜像
+
+在仓库根目录使用项目的 `Dockerfile` 构建本地镜像，构建上下文是当前目录。
+
+```sh
+docker build -t prometheus-alert:local .
+```
+
+构建完成后，使用下方的启动命令，将最后一行的镜像名替换为 `prometheus-alert:local`。构建过程需要访问基础镜像仓库、Alpine 软件源和 Go 模块代理。
+
+如果 Buildx 拉取基础镜像时提示镜像层或内容描述符找不到，可以用 `--build-arg GO_IMAGE=完整镜像地址` 和 `--build-arg ALPINE_IMAGE=完整镜像地址` 指定可访问的镜像仓库。构建和运行阶段应使用相同的 Alpine 版本。
 
 ### 通过 Docker 启动
 

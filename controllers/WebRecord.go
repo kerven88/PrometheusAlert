@@ -3,9 +3,10 @@ package controllers
 import (
 	"PrometheusAlert/models"
 	"github.com/astaxie/beego/logs"
+	"time"
 )
 
-//Record page
+// Record page
 func (c *MainController) Record() {
 	if !CheckAccount(c.Ctx) {
 		c.Redirect("/login", 302)
@@ -38,10 +39,16 @@ func (c *MainController) RecordFilters() {
 				text = models.GetChannelName(item)
 			} else if isStatus {
 				switch item {
-				case "success": text = "成功"
-				case "failed":  text = "失败"
-				case "firing":  text = "告警"
-				case "resolved": text = "恢复"
+				case "success":
+					text = "成功"
+				case "muted":
+					text = "已静音"
+				case "failed":
+					text = "失败"
+				case "firing":
+					text = "告警"
+				case "resolved":
+					text = "恢复"
 				}
 			}
 			opts = append(opts, FilterOption{Value: item, Text: text})
@@ -77,9 +84,18 @@ func (c *MainController) RecordData() {
 		logs.Error(err)
 	}
 
-	displayRecords := make([]models.DisplayRecord, 0)
+	type recordRow struct {
+		models.DisplayRecord
+		Id       int64
+		Silences []recordSilenceOption
+	}
+	rules, err := models.ActiveSilences(time.Now())
+	if err != nil {
+		logs.Error("read alert silences:", err)
+	}
+	displayRecords := make([]recordRow, 0)
 	for _, r := range records {
-		displayRecords = append(displayRecords, r.ToDisplay())
+		displayRecords = append(displayRecords, recordRow{r.ToDisplay(), r.Id, recordSilenceOptions(r, rules)})
 	}
 
 	c.Data["json"] = map[string]interface{}{

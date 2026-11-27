@@ -1,4 +1,7 @@
-FROM golang:1.20.6-alpine3.18 as builder
+ARG GO_IMAGE=golang:1.26-alpine3.23
+ARG ALPINE_IMAGE=alpine:3.23
+
+FROM ${GO_IMAGE} AS builder
 
 WORKDIR $GOPATH/src/github.com/feiyu563/PrometheusAlert
 
@@ -14,7 +17,7 @@ COPY . $GOPATH/src/github.com/feiyu563/PrometheusAlert
 RUN go build
 
 # -----------------------------------------------------------------------------
-FROM alpine:3.18
+FROM ${ALPINE_IMAGE}
 
 LABEL maintainer="jikun.zhang"
 
