@@ -279,7 +279,8 @@ func (c *PrometheusAlertController) PrometheusAlert() {
 						logs.Error(logsign, "[template] [render-failed] Template Name:", Return_pMsg.Tpl, "| Error:", err.Error())
 						message = err.Error()
 						if beego.AppConfig.String("AlertRecord") == "1" {
-							models.AddRecord("Prometheus", Return_pMsg.Type, "failed", err.Error(), "模板渲染失败", string(c.Ctx.Input.RequestBody))
+							payload, _ := json.Marshal(p_alertmanager_json)
+							models.AddRecord("Prometheus", Return_pMsg.Type, "failed", err.Error(), "模板渲染失败", string(payload))
 						}
 					} else {
 						logs.Info(logsign, "[template] [render-success] Template Name:", Return_pMsg.Tpl)
@@ -290,7 +291,8 @@ func (c *PrometheusAlertController) PrometheusAlert() {
 							if strings.Contains(message, "failed") || strings.Contains(message, "error") || strings.Contains(message, "错误") {
 								status = "failed"
 							}
-							models.AddRecord("Prometheus", Return_pMsg.Type, status, message, msg, string(c.Ctx.Input.RequestBody))
+							payload, _ := json.Marshal(p_alertmanager_json)
+							models.AddRecord("Prometheus", Return_pMsg.Type, status, message, msg, string(payload))
 						}
 					}
 
@@ -299,6 +301,13 @@ func (c *PrometheusAlertController) PrometheusAlert() {
 			}
 		} else {
 			logs.Info(logsign, "[webhook] [processing-single] Processing single alert without split.")
+			recordPayload := func() string {
+				if PrometheusAlertTpl.Tpluse == "Prometheus" {
+					payload, _ := json.Marshal(p_alertmanager_json)
+					return string(payload)
+				}
+				return string(c.Ctx.Input.RequestBody)
+			}
 			//获取渲染后的模版
 			err, msg := TransformAlertMessage(p_json, PrometheusAlertTpl.Tpl)
 
@@ -306,7 +315,7 @@ func (c *PrometheusAlertController) PrometheusAlert() {
 				logs.Error(logsign, "[template] [render-failed] Template Name:", PrometheusAlertTpl.Tplname, "| Error:", err.Error())
 				message = err.Error()
 				if beego.AppConfig.String("AlertRecord") == "1" {
-					models.AddRecord("Prometheus", pMsg.Type, "failed", err.Error(), "模板渲染失败", string(c.Ctx.Input.RequestBody))
+					models.AddRecord("Prometheus", pMsg.Type, "failed", err.Error(), "模板渲染失败", recordPayload())
 				}
 			} else {
 				logs.Info(logsign, "[template] [render-success] Template Name:", PrometheusAlertTpl.Tplname)
@@ -317,7 +326,7 @@ func (c *PrometheusAlertController) PrometheusAlert() {
 					if strings.Contains(message, "failed") || strings.Contains(message, "error") || strings.Contains(message, "错误") {
 						status = "failed"
 					}
-					models.AddRecord("Prometheus", pMsg.Type, status, message, msg, string(c.Ctx.Input.RequestBody))
+					models.AddRecord("Prometheus", pMsg.Type, status, message, msg, recordPayload())
 				}
 			}
 		}

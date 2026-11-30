@@ -1,0 +1,65 @@
+{{template "main" .}}
+{{template "consoleNav" "权限管理"}}
+<div class="content-wrapper p-3">
+  <h1 class="h3">权限管理</h1>
+  <nav class="nav nav-tabs mb-3" aria-label="权限管理">
+    <a class="nav-link {{if eq .Kind "user"}}active{{end}}" href="?kind=user">用户权限</a>
+    <a class="nav-link {{if eq .Kind "role"}}active{{end}}" href="?kind=role">菜单角色</a>
+    <a class="nav-link {{if eq .Kind "group"}}active{{end}}" href="?kind=group">用户组</a>
+  </nav>
+  <div class="row">
+    <div class="col-md-4 mb-3">
+      <a class="btn btn-outline-primary mb-2" href="?kind={{.Kind}}">新建</a>
+      <div class="list-group">
+        {{$kind := .Kind}}{{$id := .Entry.Id}}
+        {{range .Entries}}
+          <a class="list-group-item list-group-item-action {{if eq .Id $id}}active{{end}}" href="?kind={{$kind}}&amp;id={{.Id}}">{{.Name}}</a>
+        {{else}}
+          <p class="text-muted">暂无条目。</p>
+        {{end}}
+      </div>
+    </div>
+    <div class="col-md-8">
+      <form method="post" action="/access">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <input type="hidden" name="kind" value="{{.Kind}}">
+        {{if .Entry.Id}}<input type="hidden" name="id" value="{{.Entry.Id}}">{{end}}
+        <div class="form-group">
+          <label for="access-name">名称</label>
+          <input class="form-control" id="access-name" name="name" value="{{.Entry.Name}}" maxlength="64" required>
+        </div>
+        {{if eq .Kind "user"}}
+          <div class="form-group">
+            <label for="access-password">密码 {{if .Entry.Id}}（留空保留当前密码）{{end}}</label>
+            <input class="form-control" id="access-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" {{if not .Entry.Id}}required{{end}}>
+          </div>
+        {{end}}
+        <fieldset class="mb-3">
+          <legend class="h6">{{if eq .Kind "role"}}允许访问的菜单{{else}}分配角色{{end}}</legend>
+          {{$field := .ChoiceField}}
+          {{range .Choices}}
+            <label class="d-block font-weight-normal"><input type="checkbox" name="{{$field}}" value="{{.Value}}" {{if .Selected}}checked{{end}}> {{.Label}}</label>
+          {{else}}
+            <p class="text-muted">暂无可分配的角色。</p>
+          {{end}}
+        </fieldset>
+        {{if eq .Kind "user"}}
+          <fieldset class="mb-3">
+            <legend class="h6">所属用户组</legend>
+            {{range .Groups}}
+              <label class="d-block font-weight-normal"><input type="checkbox" name="groups" value="{{.Value}}" {{if .Selected}}checked{{end}}> {{.Label}}</label>
+            {{else}}
+              <p class="text-muted">暂无用户组。</p>
+            {{end}}
+          </fieldset>
+        {{end}}
+        <button class="btn btn-primary" name="action" value="save">保存</button>
+        {{if .Entry.Id}}
+          <button class="btn btn-outline-danger" name="action" value="delete" formnovalidate onclick="return confirm('确定删除此条目？')">删除</button>
+        {{end}}
+      </form>
+    </div>
+  </div>
+</div>
+{{template "endhtml"}}
+{{template "jshtml"}}

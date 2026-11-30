@@ -4,6 +4,8 @@ import (
 	"PrometheusAlert/models"
 	"github.com/astaxie/beego"
 	"github.com/astaxie/beego/logs"
+	"net/http"
+	"strings"
 )
 
 type DashboardJson struct {
@@ -51,9 +53,50 @@ func (c *MainController) Prepare() {
 		title = "PrometheusAlert"
 	}
 	c.Data["AppTitle"] = title
+	path := strings.ToLower(c.Ctx.Request.URL.Path)
+	if path == "/health" {
+		return
+	}
+	c.Ctx.Output.Header("Cache-Control", "no-store")
+	account := currentAccount(c.Ctx)
+	c.Ctx.Input.SetData("consoleAccount", account)
+	if account.csrf == "" {
+		c.Redirect("/login", http.StatusFound)
+		c.StopRun()
+	}
+	menus := make(map[string]bool)
+	if account.admin {
+		menus["admin"] = true
+		for _, menu := range consoleMenus {
+			menus[menu.Key] = true
+		}
+	} else {
+		var err error
+		menus, err = menusForUser(account.user)
+		if err != nil {
+			c.CustomAbort(http.StatusInternalServerError, "无法读取菜单权限")
+		}
+	}
+	if !menus[menuForPath(path)] {
+		if path == "/" {
+			for _, menu := range consoleMenus {
+				if menus[menu.Key] {
+					c.Redirect(menu.Path, http.StatusFound)
+					c.StopRun()
+				}
+			}
+			c.Ctx.Output.SetStatus(http.StatusForbidden)
+			c.Ctx.WriteString("此账号尚未分配菜单权限。")
+			c.StopRun()
+		}
+		c.CustomAbort(http.StatusForbidden, "没有访问此功能的权限")
+	}
+	c.Data["Menus"] = menus
+	c.Data["IsLogin"] = true
+	c.Data["CSRF"] = account.csrf
 }
 
-//main page
+// main page
 func (c *MainController) Get() {
 	if !CheckAccount(c.Ctx) {
 		c.Redirect("/login", 302)

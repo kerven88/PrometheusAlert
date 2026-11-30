@@ -1,0 +1,55 @@
+{{template "main" .}}
+{{template "consoleNav" "监控配置"}}
+<div class="content-wrapper p-3">
+  <h1 class="h3">监控配置</h1>
+  <nav class="nav nav-tabs mb-3" aria-label="监控服务">
+    <a class="nav-link {{if eq .Service "prometheus"}}active{{end}}" href="?service=prometheus">Prometheus</a>
+    <a class="nav-link {{if eq .Service "alertmanager"}}active{{end}}" href="?service=alertmanager">Alertmanager</a>
+  </nav>
+  {{if .MissingAPI}}
+    <p class="alert alert-info">请在应用配置中设置配置服务 URL <code>{{.APIKey}}</code> 和令牌 <code>{{.TokenKey}}</code>。</p>
+  {{else if .ReloadWarning}}
+    <p class="alert alert-warning" role="alert">{{.ReloadWarning}}</p>
+    <a class="btn btn-outline-primary" href="{{.ReturnURL}}">返回配置管理</a>
+  {{else}}
+    <div class="row">
+      <div class="col-md-4 col-lg-3 mb-3">
+        <a class="btn btn-outline-primary mb-2" href="?service={{.Service}}">新建配置文件</a>
+        <form method="post" action="/monitor/configs" class="mb-2">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <input type="hidden" name="service" value="{{.Service}}">
+          <button class="btn btn-outline-secondary" name="action" value="reload">重新加载</button>
+        </form>
+        <div class="list-group">
+          {{$service := .Service}}{{$name := .Name}}
+          {{range .Files}}
+            <a class="list-group-item list-group-item-action {{if eq . $name}}active{{end}}" href="?service={{$service}}&amp;name={{.}}">{{.}}</a>
+          {{else}}
+            <p class="text-muted">目录中暂无 YAML 文件。</p>
+          {{end}}
+        </div>
+      </div>
+      <div class="col-md-8 col-lg-9">
+        <form method="post" action="/monitor/configs">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <input type="hidden" name="service" value="{{.Service}}">
+          <input type="hidden" name="revision" value="{{.Revision}}">
+          <div class="form-group">
+            <label for="config-name">文件名</label>
+            <input class="form-control" id="config-name" name="name" value="{{.Name}}" placeholder="{{.Service}}.yaml" maxlength="128" {{if .Name}}readonly{{end}} required>
+          </div>
+          <div class="form-group">
+            <label for="config-content">YAML 内容</label>
+            <textarea class="form-control text-monospace" id="config-content" name="content" rows="20" spellcheck="false" required>{{.Content}}</textarea>
+          </div>
+          <button class="btn btn-primary" name="action" value="save">保存</button>
+          {{if .Name}}
+            <button class="btn btn-outline-danger" name="action" value="delete" formnovalidate onclick="return confirm('确定删除此配置文件？')">删除</button>
+          {{end}}
+        </form>
+      </div>
+    </div>
+  {{end}}
+</div>
+{{template "endhtml"}}
+{{template "jshtml"}}

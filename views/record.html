@@ -79,6 +79,18 @@
                 </select>
               </div>
             </div>
+            <div class="col-md-3 col-sm-6 mb-2">
+              <div class="input-group input-group-sm">
+                <div class="input-group-prepend">
+                  <label class="input-group-text bg-light" for="filter-lifecycle">告警状态</label>
+                </div>
+                <select class="form-control" id="filter-lifecycle">
+                  <option value="">全部 (All)</option>
+                  <option value="firing">告警触发</option>
+                  <option value="resolved">告警恢复</option>
+                </select>
+              </div>
+            </div>
           </div>
 
           <div class="table-responsive">
@@ -180,17 +192,18 @@
               d.source = $('#filter-source').val();
               d.channel = $('#filter-channel').val();
               d.status = $('#filter-status').val();
+              d.lifecycle = $('#filter-lifecycle').val();
           }
       },
       "columns": [
           { "data": "Time", "render": function(data) {
-              return '<span class="badge badge-warning p-2"><i class="far fa-clock"></i> ' + (data || '') + '</span>';
+              return '<span class="badge badge-warning p-2"><i class="far fa-clock"></i> ' + $('<span>').text(data || '').html() + '</span>';
           }},
           { "data": "Source", "render": function(data) {
-              return '<span class="badge badge-primary p-2" style="font-size: 13px;">' + (data || '') + '</span>';
+              return '<span class="badge badge-primary p-2" style="font-size: 13px;">' + $('<span>').text(data || '').html() + '</span>';
           }},
           { "data": "Channel", "render": function(data) {
-              return '<span class="badge badge-info p-2" style="font-size: 13px;">' + (data || '') + '</span>';
+              return '<span class="badge badge-info p-2" style="font-size: 13px;">' + $('<span>').text(data || '').html() + '</span>';
           }},
           { "data": "Status", "render": function(data) {
               if (data === "success") {
@@ -204,7 +217,7 @@
               } else if (data === "resolved") {
                   return '<span class="badge badge-success p-2" style="font-size: 13px;"><i class="fas fa-check"></i> 恢复</span>';
               } else {
-                  return '<span class="badge badge-secondary p-2" style="font-size: 13px;">' + (data || '') + '</span>';
+                  return '<span class="badge badge-secondary p-2" style="font-size: 13px;">' + $('<span>').text(data || '').html() + '</span>';
               }
           }},
           { "data": "Summary", "render": function(data) {
@@ -379,7 +392,7 @@
     });
 
     // 监听筛选事件
-    $('#filter-source, #filter-channel, #filter-status').on('change', function() {
+    $('#filter-source, #filter-channel, #filter-status, #filter-lifecycle').on('change', function() {
         $('#recordTable').DataTable().ajax.reload();
     });
 

@@ -110,7 +110,7 @@ func init() {
 		}
 	}
 	// 注册模型
-	orm.RegisterModel(new(models.PrometheusAlertDB), new(models.AlertRecord), new(models.AlertRouter), new(models.SysConfig), new(models.AlertSilence))
+	orm.RegisterModel(new(models.PrometheusAlertDB), new(models.AlertRecord), new(models.AlertRouter), new(models.SysConfig), new(models.AlertSilence), new(models.WebAccess))
 	err := orm.RunSyncdb("default", false, true)
 	if err != nil {
 		logs.Error(err)
@@ -129,7 +129,6 @@ func (f *CustomAccessLogFilter) Filter(ctx *beecontext.Context) bool {
 }
 
 func main() {
-	orm.Debug = true
 	logtype := beego.AppConfig.String("logtype")
 	if logtype == "console" {
 		logs.SetLogger(logtype)

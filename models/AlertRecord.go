@@ -405,7 +405,7 @@ func GetRecordFilters() (sources, channels, statuses []string, err error) {
 	return sources, channels, statuses, nil
 }
 
-func GetRecordPage(start, length int, searchVal, source, channel, status string) ([]*AlertRecord, int64, int64, error) {
+func GetRecordPage(start, length int, searchVal, source, channel, status string, lifecycle ...string) ([]*AlertRecord, int64, int64, error) {
 	o := orm.NewOrm()
 	Record_all := make([]*AlertRecord, 0)
 	qs := o.QueryTable("AlertRecord")
@@ -426,7 +426,7 @@ func GetRecordPage(start, length int, searchVal, source, channel, status string)
 			Or("Summary__icontains", searchVal).
 			Or("Description__icontains", searchVal).
 			Or("AlertStatus__icontains", searchVal)
-		qs = qs.SetCond(cond)
+		qs = qs.SetCond(orm.NewCondition().AndCond(cond))
 	}
 
 	// 追加精确筛选条件
@@ -438,6 +438,11 @@ func GetRecordPage(start, length int, searchVal, source, channel, status string)
 	}
 	if status != "" {
 		qs = qs.Filter("AlertStatus", status)
+	}
+
+	if len(lifecycle) > 0 && lifecycle[0] != "" {
+		rows, count, err := pageByLifecycle(qs, start, length, lifecycle[0])
+		return rows, total, count, err
 	}
 
 	// Get filtered count

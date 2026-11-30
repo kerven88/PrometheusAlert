@@ -3,6 +3,7 @@ package controllers
 import (
 	"PrometheusAlert/models"
 	"github.com/astaxie/beego/logs"
+	"net/http"
 	"time"
 )
 
@@ -79,7 +80,11 @@ func (c *MainController) RecordData() {
 	channel := c.GetString("channel")
 	status := c.GetString("status")
 
-	records, total, filtered, err := models.GetRecordPage(start, length, searchVal, source, channel, status)
+	lifecycle := c.GetString("lifecycle")
+	if lifecycle != "" && lifecycle != "firing" && lifecycle != "resolved" {
+		c.CustomAbort(http.StatusBadRequest, "无效的告警状态")
+	}
+	records, total, filtered, err := models.GetRecordPage(start, length, searchVal, source, channel, status, lifecycle)
 	if err != nil {
 		logs.Error(err)
 	}

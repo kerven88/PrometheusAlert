@@ -42,6 +42,9 @@ func init() {
 	beego.Router("/oncall/save", &controllers.MainController{}, "post:SaveOnCall")
 	beego.Router("/oncall/del", &controllers.MainController{}, "get:OnCallDel")
 
+	beego.Router("/access", &controllers.MainController{}, "get,post:Access")
+	beego.Router("/monitor/configs", &controllers.MainController{}, "get,post:MonitorConfigs")
+
 	//system config
 	beego.Router("/system/config", &controllers.MainController{}, "get:SystemConfig")
 	beego.Router("/system/config/save", &controllers.MainController{}, "post:SaveSystemConfig")
