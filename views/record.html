@@ -104,7 +104,7 @@
 				<th>告警消息摘要</th>
 				<th>原始消息 (Payload)</th>
 				<th>通道响应结果</th>
-                <th>静音</th>
+                <th scope="col" class="text-nowrap" style="min-width: 7rem;">静音</th>
               </tr>
               </thead>
               <tbody>
@@ -244,12 +244,14 @@
           { "data": "Silences", "render": function(options) {
               if (!options || !options.length) return '—';
               var active = options.some(function(option) { return option.Rules && option.Rules.length; });
-              return '<button type="button" class="btn btn-xs btn-outline-secondary silence-btn">' +
+              return '<button type="button" class="btn btn-sm text-nowrap silence-btn ' +
+                  (active ? 'btn-outline-primary' : 'btn-outline-secondary') + '">' +
                   (active ? '管理静音' : '设置静音') + '</button>';
           }}
       ],
       "columnDefs": [
           { "targets": [0, 1, 2, 3], "className": "text-center align-middle" },
+          { "targets": 7, "className": "text-center align-middle text-nowrap" },
           { "targets": 4, "className": "align-middle text-left", "createdCell": function (td, cellData, rowData, row, col) {
               $(td).css({
                   "max-width": "250px",
@@ -317,11 +319,16 @@
                 return name + ' = ' + scope.Labels[name];
             }).join('，');
             var row = $('<div class="border rounded p-2 mb-2">').appendTo(rules);
-            $('<div>').text(description).appendTo(row);
+            $('<div class="text-break">').text(description).appendTo(row);
             if (scope.StartsAt) {
                 $('<div class="small text-muted">').text('仅本次触发 · ' + new Date(scope.StartsAt).toLocaleString()).appendTo(row);
             }
-            $('<div class="small text-muted">').text('截止时间 ' + new Date(rule.ExpiresAt).toLocaleString()).appendTo(row);
+            var period = $('<dl class="small mb-2 mt-2">').appendTo(row);
+            $('<dt>').text('静音开始').appendTo(period);
+            $('<dd class="text-muted mb-1">').text(scope.SilenceStartedAt ?
+                new Date(scope.SilenceStartedAt).toLocaleString() : '历史规则未记录').appendTo(period);
+            $('<dt>').text('静音截止').appendTo(period);
+            $('<dd class="text-muted mb-0">').text(new Date(rule.ExpiresAt).toLocaleString()).appendTo(period);
             $('<button type="button" class="btn btn-sm btn-outline-danger mt-1">').text('解除静音').on('click', function() {
                 if (window.confirm('确定解除这条静音规则？其他匹配的静音规则仍会生效。')) {
                     submitSilence(0, [], rule.Key);

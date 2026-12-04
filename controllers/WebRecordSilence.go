@@ -154,7 +154,8 @@ func (c *MainController) RecordSilence() {
 			c.CustomAbort(http.StatusBadRequest, "告警缺少标签")
 			return
 		}
-		err = models.SetAlertSilence(scope, time.Now().Add(time.Duration(minutes)*time.Minute))
+		started := time.Now().Truncate(time.Second)
+		err = models.SetAlertSilence(scope, started, started.Add(time.Duration(minutes)*time.Minute))
 	}
 	if err != nil {
 		logs.Error("save alert silence:", err)

@@ -51,12 +51,20 @@ func ActiveSilences(now time.Time) ([]AlertSilence, error) {
 	return rules, err
 }
 
-func SetAlertSilence(scope SilenceScope, expiresAt time.Time) error {
-	data, err := json.Marshal(scope)
+func SetAlertSilence(scope SilenceScope, startedAt, expiresAt time.Time) error {
+	keyData, err := json.Marshal(scope)
 	if err != nil {
 		return err
 	}
-	digest := sha256.Sum256(data)
+	// Keep the existing key stable when the same scope is renewed.
+	digest := sha256.Sum256(keyData)
+	data, err := json.Marshal(struct {
+		SilenceScope
+		SilenceStartedAt time.Time
+	}{scope, startedAt})
+	if err != nil {
+		return err
+	}
 	rule := AlertSilence{Key: hex.EncodeToString(digest[:]), Scope: string(data), ExpiresAt: expiresAt}
 	o := orm.NewOrm()
 	updated, err := o.Update(&rule, "Scope", "ExpiresAt")
