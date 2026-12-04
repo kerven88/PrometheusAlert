@@ -7,7 +7,14 @@
     <a class="nav-link {{if eq .Service "alertmanager"}}active{{end}}" href="?service=alertmanager">Alertmanager</a>
   </nav>
   {{if .MissingAPI}}
-    <p class="alert alert-info">请在应用配置中设置配置服务 URL <code>{{.APIKey}}</code> 和令牌 <code>{{.TokenKey}}</code>。</p>
+    <section class="card card-outline card-primary">
+      <header class="card-header"><h2 class="card-title">连接配置 API</h2></header>
+      <div class="card-body">
+        <p>将以下配置加入 PrometheusAlert 的 <code>conf/app.conf</code>，替换为实际服务地址后重启应用。环境变量的值应和配置服务的 <code>MONITOR_CONFIG_TOKEN</code> 一致。</p>
+        <pre class="bg-light border rounded p-3 mb-0"><code>{{.APIKey}}=http://{{.Service}}-config-api.monitor.svc:9095/configs
+{{.TokenKey}}={{if eq .Service "prometheus"}}${MONITOR_PROMETHEUS_CONFIG_TOKEN}{{else}}${MONITOR_ALERTMANAGER_CONFIG_TOKEN}{{end}}</code></pre>
+      </div>
+    </section>
   {{else if .ReloadWarning}}
     <p class="alert alert-warning" role="alert">{{.ReloadWarning}}</p>
     <a class="btn btn-outline-primary" href="{{.ReturnURL}}">返回配置管理</a>
@@ -50,6 +57,53 @@
       </div>
     </div>
   {{end}}
+  <details class="card mt-3" {{if .MissingAPI}}open{{end}}>
+    <summary class="card-header font-weight-bold">YAML 配置样例</summary>
+    <div class="card-body">
+      {{if eq .Service "prometheus"}}
+      <h2 class="h6"><code>prometheus.yaml</code></h2>
+      <pre class="bg-light border rounded p-3"><code>global:
+  scrape_interval: 30s
+
+rule_files:
+  - rules.yaml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['alertmanager:9093']
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']</code></pre>
+      <h2 class="h6"><code>rules.yaml</code></h2>
+      <pre class="bg-light border rounded p-3 mb-0"><code>groups:
+  - name: availability
+    rules:
+      - alert: TargetDown
+        expr: up == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 采集目标不可用</code></pre>
+      {{else}}
+      <h2 class="h6"><code>alertmanager.yaml</code></h2>
+      <pre class="bg-light border rounded p-3 mb-2"><code>route:
+  receiver: prometheusalert
+  group_by: [alertname]
+  group_wait: 30s
+
+receivers:
+  - name: prometheusalert
+    webhook_configs:
+      - url: 'http://prometheus-alert-center:8080/prometheusalert?type=tg&amp;tpl=prometheus-tg'
+        send_resolved: true</code></pre>
+      <p class="small text-muted mb-0">示例使用 Telegram。请按部署修改接收地址、渠道和模板，并在 PrometheusAlert 中配置对应渠道。</p>
+      {{end}}
+    </div>
+  </details>
 </div>
 {{template "endhtml"}}
 {{template "jshtml"}}

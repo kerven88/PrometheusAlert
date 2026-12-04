@@ -10,6 +10,26 @@ import (
 	"github.com/astaxie/beego/orm"
 )
 
+var recordSilenceDurations = []struct {
+	Minutes int
+	Label   string
+}{
+	{30, "30 分钟"}, {60, "1 小时"}, {240, "4 小时"}, {1440, "24 小时"},
+	{4320, "3 天"}, {10080, "7 天"}, {21600, "15 天"}, {43200, "30 天"},
+}
+
+func validRecordSilenceDuration(minutes int) bool {
+	if minutes == 0 {
+		return true // Revoke an existing silence.
+	}
+	for _, duration := range recordSilenceDurations {
+		if duration.Minutes == minutes {
+			return true
+		}
+	}
+	return false
+}
+
 type recordSilenceOption struct {
 	Index          int
 	Labels         interface{}
@@ -65,7 +85,7 @@ func (c *MainController) RecordSilence() {
 	index, indexErr := c.GetInt("index")
 	minutes, durationErr := c.GetInt("minutes")
 	if idErr != nil || indexErr != nil || durationErr != nil || index < 0 ||
-		(minutes != 0 && minutes != 30 && minutes != 60 && minutes != 240 && minutes != 1440) {
+		!validRecordSilenceDuration(minutes) {
 		c.CustomAbort(http.StatusBadRequest, "静音参数无效")
 		return
 	}

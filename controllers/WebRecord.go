@@ -16,6 +16,7 @@ func (c *MainController) Record() {
 	c.Data["IsRecord"] = true
 	c.Data["IsAlertManageMenu"] = true
 	c.TplName = "record.html"
+	c.Data["SilenceDurations"] = recordSilenceDurations
 	c.Data["IsLogin"] = CheckAccount(c.Ctx)
 }
 

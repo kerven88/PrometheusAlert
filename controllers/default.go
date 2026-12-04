@@ -6,6 +6,7 @@ import (
 	"github.com/astaxie/beego/logs"
 	"net/http"
 	"strings"
+	"time"
 )
 
 type DashboardJson struct {
@@ -111,6 +112,11 @@ func (c *MainController) Get() {
 		logs.Error("Failed to get dashboard statistics:", err.Error())
 	}
 	c.Data["Stats"] = stats
+	trend, err := models.GetDashboardTrend(time.Now())
+	if err != nil {
+		logs.Error("Failed to get dashboard trend:", err)
+	}
+	c.Data["AlertTrend"] = trend
 }
 
 // Health returns Hello 200

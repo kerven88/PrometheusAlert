@@ -164,10 +164,9 @@
           </fieldset>
           <label for="silenceDuration">静音时长</label>
           <select class="form-control mb-3" id="silenceDuration">
-            <option value="30">30 分钟</option>
-            <option value="60">1 小时</option>
-            <option value="240">4 小时</option>
-            <option value="1440">24 小时</option>
+            {{range .SilenceDurations}}
+              <option value="{{.Minutes}}">{{.Label}}</option>
+            {{end}}
           </select>
           <div id="silenceRules"></div>
           <div id="silenceError" class="text-danger" role="alert"></div>

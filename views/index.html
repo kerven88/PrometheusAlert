@@ -91,6 +91,29 @@
         </div>
         <!-- /.row -->
 
+        <div class="card">
+          <div class="card-header bg-navy">
+            <h2 class="card-title"><i class="fas fa-chart-line mr-2" aria-hidden="true"></i>最近 7 天告警趋势</h2>
+            <div class="card-tools"><button type="button" class="btn btn-tool" data-card-widget="collapse" aria-label="展开或折叠告警趋势"><i class="fas fa-minus"></i></button></div>
+          </div>
+          <div class="card-body">
+            {{if .AlertTrend}}
+            <div style="height: 260px">
+              <canvas id="alertTrendChart" role="img" aria-label="最近 7 天告警记录数与发送成功数"></canvas>
+            </div>
+            <details class="mt-2 small">
+              <summary>查看每日记录数</summary>
+              <table class="table table-sm mt-2 mb-0">
+                <thead><tr><th scope="col">日期</th><th scope="col">告警记录</th><th scope="col">发送成功</th></tr></thead>
+                <tbody>{{range .AlertTrend}}<tr><th scope="row">{{.Label}}</th><td>{{.Recorded}}</td><td>{{.Delivered}}</td></tr>{{end}}</tbody>
+              </table>
+            </details>
+            {{else}}
+            <p class="text-muted mb-0">暂时无法读取告警趋势。</p>
+            {{end}}
+          </div>
+        </div>
+
         <!-- Charts Row -->
         <div class="row">
           <div class="col-md-6">
@@ -242,6 +265,40 @@
 <script>
   $(function () {
     /* ChartJS Settings */
+    var trendCanvas = document.getElementById('alertTrendChart');
+    if (trendCanvas) {
+        new Chart(trendCanvas, {
+            type: 'line',
+            data: {
+                labels: [{{range .AlertTrend}}{{.Label}},{{end}}],
+                datasets: [
+                    {
+                        label: '告警记录',
+                        data: [{{range .AlertTrend}}{{.Recorded}},{{end}}],
+                        borderColor: '#007bff',
+                        backgroundColor: 'rgba(0, 123, 255, .09)',
+                        pointBackgroundColor: '#007bff',
+                        lineTension: 0
+                    },
+                    {
+                        label: '发送成功',
+                        data: [{{range .AlertTrend}}{{.Delivered}},{{end}}],
+                        borderColor: '#218838',
+                        pointBackgroundColor: '#218838',
+                        fill: false,
+                        lineTension: 0
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                tooltips: {mode: 'index', intersect: false},
+                scales: {yAxes: [{ticks: {beginAtZero: true, precision: 0}}]}
+            }
+        });
+    }
+
 
     var donutLabels = [
         {{range .Stats.SourceNames}}'{{.}}',{{end}}
