@@ -75,6 +75,11 @@ func AddAlertRecord(alertname, alertLevel, labels, instance, startsAt, endsAt, s
 	return err
 }
 
+const (
+	TelegramDelivered          = "tg send ok"
+	TelegramPlainTextDelivered = "tg send ok (plain text)"
+)
+
 func AddRecord(source, channel, status, result, summary, originalContent string) error {
 	o := orm.NewOrm()
 
@@ -133,6 +138,11 @@ func AddRecord(source, channel, status, result, summary, originalContent string)
 			strings.Contains(lowerRes, "invalid") {
 			finalStatus = "failed"
 		}
+	}
+
+	if channel == "tg" && finalStatus == "success" &&
+		result != TelegramDelivered && result != TelegramPlainTextDelivered {
+		finalStatus = "failed"
 	}
 
 	// 告警写入ES
