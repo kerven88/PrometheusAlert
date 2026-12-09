@@ -1,0 +1,23 @@
+{
+  "status": "firing",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "RocketMQConsumerRTTooHigh",
+        "severity": "warning",
+        "instance": "172.31.56.253:9100",
+        "node": "rocketmq-consumer-01",
+        "group": "tpay-order-payout-flow-match-group",
+        "clientId": "172.31.56.253@1#7969636954294206",
+        "topic": "TPAY_ORDER_PAYOUT_FLOW_MATCH_TOPIC"
+      },
+      "annotations": {
+        "summary": "RocketMQ 单条消息消费耗时过高",
+        "description": "消费组 tpay-order-payout-flow-match-group，客户端 172.31.56.253@1#7969636954294206，Topic TPAY_ORDER_PAYOUT_FLOW_MATCH_TOPIC 平均消费耗时超过 1000ms，当前值为 1706.00ms。"
+      },
+      "startsAt": "2026-12-09T09:32:27.492Z",
+      "endsAt": "0001-01-01T00:00:00Z"
+    }
+  ]
+}
