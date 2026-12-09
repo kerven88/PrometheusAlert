@@ -510,7 +510,9 @@ func TransformAlertMessage(p_json interface{}, tpltext string) (error error, msg
 		"join": func(sep string, s []string) string {
 			return strings.Join(s, sep)
 		},
-		"match": regexp.MatchString,
+		"match":      regexp.MatchString,
+		"tgMarkdown": escapeTelegramMarkdown,
+		"tgCode":     telegramMarkdownCode,
 		"safeHtml": func(text string) tmplhtml.HTML {
 			return tmplhtml.HTML(text)
 		},

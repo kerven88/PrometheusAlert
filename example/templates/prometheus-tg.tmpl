@@ -1,0 +1,26 @@
+{{ range .alerts }}
+{{ if eq .status "firing" }}
+🔥 *Prometheus 告警触发*
+
+*告警名称:* {{ .labels.alertname | tgCode }}
+*告警级别:* {{ .labels.severity | tgCode }}
+*告警实例:* {{ .labels.instance | tgCode }}
+*告警主机:* {{ if .labels.node }}{{ .labels.node | tgCode }}{{ else }}{{ .labels.instance | tgCode }}{{ end }}
+*开始时间:* {{ .startsAt | tgCode }}
+*告警摘要:* {{ .annotations.summary | tgMarkdown }}
+*告警详情:* {{ .annotations.description | tgMarkdown }}
+
+{{ else }}
+✅ *Prometheus 告警恢复*
+
+*告警名称:* {{ .labels.alertname | tgCode }}
+*告警级别:* {{ .labels.severity | tgCode }}
+*告警实例:* {{ .labels.instance | tgCode }}
+*告警主机:* {{ if .labels.node }}{{ .labels.node | tgCode }}{{ else }}{{ .labels.instance | tgCode }}{{ end }}
+*开始时间:* {{ .startsAt | tgCode }}
+*恢复时间:* {{ .endsAt | tgCode }}
+*告警摘要:* {{ .annotations.summary | tgMarkdown }}
+*告警详情:* {{ .annotations.description | tgMarkdown }}
+
+{{ end }}
+{{ end }}

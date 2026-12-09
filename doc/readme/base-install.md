@@ -119,3 +119,8 @@ PORT=9999
 SPEED=1
 TITLE=PrometheusAlert语音播报
 ```
+### Telegram Prometheus 模板
+
+启用 `TG_PARSE_MODE=1` 后，在「模板管理 → 自定义模板」中将 `prometheus-tg` 的内容替换为 [Telegram 模板](../../example/templates/prometheus-tg.tmpl)，类型选择 `tg`，来源选择 `Prometheus`。新建模板时，Webhook 的 `tpl` 参数需和模板名称一致。先部署支持 `tgMarkdown` 和 `tgCode` 的版本，再更新模板。
+
+自定义模板中，消息正文中的动态字段使用 `{{ .annotations.description | tgMarkdown }}`，行内代码字段使用 `{{ .labels.alertname | tgCode }}`。模板的标题和标签可以继续使用 `*加粗*`，使用 `tgCode` 的字段由函数添加反引号。
