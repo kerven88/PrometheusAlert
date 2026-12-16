@@ -20,7 +20,15 @@
 *开始时间:* {{ .startsAt | tgCode }}
 *恢复时间:* {{ .endsAt | tgCode }}
 *告警摘要:* {{ .annotations.summary | tgMarkdown }}
-*告警详情:* {{ .annotations.description | tgMarkdown }}
+{{ if .annotations.recovery_query -}}
+{{ if eq .recovery.status "ok" -}}
+*恢复值:* {{ with .annotations.recovery_name }}{{ . | tgMarkdown }} {{ end }}{{ .recovery.value | tgMarkdown }}{{ with .annotations.recovery_unit }}{{ . | tgMarkdown }}{{ end }}
+{{ else -}}
+*恢复值:* 不可用
+{{ end -}}
+{{ else -}}
+*触发时详情:* {{ .annotations.description | tgMarkdown }}
+{{ end }}
 
 {{ end }}
 {{ end }}

@@ -239,6 +239,9 @@ func (c *PrometheusAlertController) PrometheusAlert() {
 					p_json = p_alertmanager_json
 				}
 			}
+			enrichPrometheusRecoveries(c.Ctx.Request.Context(), p_alertmanager_json,
+				strings.TrimSpace(beego.AppConfig.String("prometheus_recovery_url")), logsign)
+			p_json = p_alertmanager_json
 		}
 		//判断是否是来自 Prometheus的告警
 		if pMsg.Split != "false" && PrometheusAlertTpl.Tpluse == "Prometheus" {
