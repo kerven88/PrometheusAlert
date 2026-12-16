@@ -154,5 +154,10 @@ func main() {
 	beego.Handler("/metrics", promhttp.Handler())
 	beego.BConfig.Log.AccessLogs = true
 	beego.DefaultAccessLogFilter = &CustomAccessLogFilter{}
+	if beego.AppConfig.String("web_ui_debug") == "1" {
+		logs.Info("[web-ui] debug enabled for /, /login and /health")
+		beego.RunWithMiddleWares("", webUIDebugMiddleware)
+		return
+	}
 	beego.Run()
 }
