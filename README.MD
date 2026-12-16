@@ -165,7 +165,7 @@ feiyu563/prometheus-alert:master
 
 #### NodeMemoryAvailableLow 规则示例
 
-告警在节点可用内存连续 5 分钟低于 15% 时触发。恢复通知按该条告警的 `endsAt` 执行 `recovery_query`，显示当时的内存使用率。
+告警在节点可用内存连续 5 分钟低于 15% 时触发。恢复通知使用同一条 `recovery_query` 分别按告警的 `startsAt` 和 `endsAt` 查询，在「恢复详情」中显示触发和恢复时的内存使用率。
 
 ```yaml
 - alert: NodeMemoryAvailableLow
@@ -191,7 +191,7 @@ feiyu563/prometheus-alert:master
       )) / 100
 ```
 
-其他告警规则可使用同一流程，只需定义各自的 `recovery_query`，并按需设置 `recovery_name` 和 `recovery_unit`。查询应返回一个有限的标量或一条即时向量样本。查询失败、无结果或结果包含多条时序时，恢复通知会显示「恢复值不可用」。
+其他告警规则可使用同一流程，只需定义各自的 `recovery_query`，并按需设置 `recovery_name` 和 `recovery_unit`。查询应返回一个有限的标量或一条即时向量样本。查询失败、无结果或结果包含多条时序时，恢复通知仍会发送，对应时间点的值会显示为「不可用」。
 
 #### Telegram 触发示例
 
@@ -209,7 +209,7 @@ feiyu563/prometheus-alert:master
 
 #### Telegram 恢复示例
 
-恢复时间点的可用内存为 18.42%，按 `100% − 18.42%` 得到使用率 81.58%。
+告警触发时可用内存为 13.00%，对应使用率 87%。恢复时可用内存为 18.42%，对应使用率 81.58%。
 
 ```text
 ✅ Prometheus 告警恢复
@@ -221,7 +221,9 @@ feiyu563/prometheus-alert:master
 开始时间: 2026-12-16T06:09:41.322Z
 恢复时间: 2026-12-16T06:10:41.322Z
 告警摘要: 节点可用内存不足
-恢复值: 内存使用率 81.58%
+恢复详情: 内存使用率
+触发时: 87%
+恢复时: 81.58%
 ```
 
 ### 运行效果图

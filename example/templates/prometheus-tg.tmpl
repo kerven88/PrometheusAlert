@@ -21,13 +21,11 @@
 *恢复时间:* {{ .endsAt | tgCode }}
 *告警摘要:* {{ .annotations.summary | tgMarkdown }}
 {{ if .annotations.recovery_query -}}
-{{ if eq .recovery.status "ok" -}}
-*恢复值:* {{ with .annotations.recovery_name }}{{ . | tgMarkdown }} {{ end }}{{ .recovery.value | tgMarkdown }}{{ with .annotations.recovery_unit }}{{ . | tgMarkdown }}{{ end }}
+*恢复详情:*{{ with .annotations.recovery_name }} {{ . | tgMarkdown }}{{ end }}
+*触发时:* {{ if .recovery.triggerValue }}{{ .recovery.triggerValue | tgMarkdown }}{{ with .annotations.recovery_unit }}{{ . | tgMarkdown }}{{ end }}{{ else }}不可用{{ end }}
+*恢复时:* {{ if eq .recovery.status "ok" }}{{ .recovery.value | tgMarkdown }}{{ with .annotations.recovery_unit }}{{ . | tgMarkdown }}{{ end }}{{ else }}不可用{{ end }}
 {{ else -}}
-*恢复值:* 不可用
-{{ end -}}
-{{ else -}}
-*触发时详情:* {{ .annotations.description | tgMarkdown }}
+*告警期间详情:* {{ .annotations.description | tgMarkdown }}
 {{ end }}
 
 {{ end }}

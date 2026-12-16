@@ -40,21 +40,32 @@ func enrichPrometheusRecoveries(ctx context.Context, payload map[string]interfac
 			continue
 		}
 
+		details := map[string]string{"status": "unavailable"}
+		alert["recovery"] = details
+
 		endsAt, _ := alert["endsAt"].(string)
 		value, err := queryPrometheusRecovery(ctx, baseURL, query, endsAt)
 		if err != nil {
 			logs.Warn(logsign, "[recovery] unable to read recovery value:", err)
-			alert["recovery"] = map[string]string{"status": "unavailable"}
-			continue
+		} else {
+			details["status"] = "ok"
+			details["value"] = value
 		}
-		alert["recovery"] = map[string]string{"status": "ok", "value": value}
+
+		startsAt, _ := alert["startsAt"].(string)
+		triggerValue, err := queryPrometheusRecovery(ctx, baseURL, query, startsAt)
+		if err != nil {
+			logs.Warn(logsign, "[recovery] unable to read trigger value:", err)
+		} else {
+			details["triggerValue"] = triggerValue
+		}
 	}
 }
 
-func queryPrometheusRecovery(ctx context.Context, baseURL, query, endsAt string) (string, error) {
-	recoveryTime, err := time.Parse(time.RFC3339Nano, endsAt)
-	if err != nil || recoveryTime.IsZero() {
-		return "", errors.New("invalid alert endsAt")
+func queryPrometheusRecovery(ctx context.Context, baseURL, query, timestamp string) (string, error) {
+	evaluationTime, err := time.Parse(time.RFC3339Nano, timestamp)
+	if err != nil || evaluationTime.IsZero() {
+		return "", errors.New("invalid alert timestamp")
 	}
 	endpoint, err := url.Parse(baseURL)
 	if err != nil || endpoint.Hostname() == "" || (endpoint.Scheme != "http" && endpoint.Scheme != "https") {
@@ -63,7 +74,7 @@ func queryPrometheusRecovery(ctx context.Context, baseURL, query, endsAt string)
 	endpoint.Path = strings.TrimRight(endpoint.Path, "/") + "/api/v1/query"
 	endpoint.RawQuery = url.Values{
 		"query": {query},
-		"time":  {recoveryTime.UTC().Format(time.RFC3339Nano)},
+		"time":  {evaluationTime.UTC().Format(time.RFC3339Nano)},
 	}.Encode()
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint.String(), nil)
 	if err != nil {
