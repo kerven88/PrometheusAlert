@@ -157,6 +157,73 @@ feiyu563/prometheus-alert:master
 
 <br/>
 
+### Telegram 恢复通知显示指标值
+
+1. 在 PrometheusAlert 的 `conf/app.conf` 中设置 `prometheus_recovery_url = http://prometheus-operated.monitoring.svc:9090`，并替换为实际的 Prometheus 服务地址。使用镜像自带配置时，也可设置容器环境变量 `PROMETHEUS_RECOVERY_URL`。
+2. 确认 Alertmanager 的 webhook receiver 设置了 `send_resolved: true`。在 PrometheusAlert 的模板管理中，将 webhook 的 `tpl` 参数所指向的模板更新为 [Telegram 模板](example/templates/prometheus-tg.tmpl)。
+3. 在 Prometheus ConfigMap 的 `data` 中，找到已加载规则文件的对应键，将示例添加到 `groups[].rules[]`。应用 ConfigMap 后重载规则。
+
+#### NodeMemoryAvailableLow 规则示例
+
+告警在节点可用内存连续 5 分钟低于 15% 时触发。恢复通知按该条告警的 `endsAt` 执行 `recovery_query`，显示当时的内存使用率。
+
+```yaml
+- alert: NodeMemoryAvailableLow
+  expr: |
+    (
+      node_memory_MemAvailable_bytes{job=~"node-exporter|ec2-middleware"}
+      /
+      node_memory_MemTotal_bytes{job=~"node-exporter|ec2-middleware"}
+    ) * 100 < 15
+  for: 5m
+  labels:
+    severity: warning
+  annotations:
+    summary: "节点可用内存不足"
+    description: '节点 {{ $labels.instance }} 可用内存已连续 5 分钟低于 15%，当前剩余 {{ printf "%.2f" $value }}%。'
+    recovery_name: "内存使用率"
+    recovery_unit: "%"
+    recovery_query: >-
+      round(10000 * (1 -
+        node_memory_MemAvailable_bytes{job={{ printf "%q" $labels.job }},instance={{ printf "%q" $labels.instance }}}
+        /
+        node_memory_MemTotal_bytes{job={{ printf "%q" $labels.job }},instance={{ printf "%q" $labels.instance }}}
+      )) / 100
+```
+
+其他告警规则可使用同一流程，只需定义各自的 `recovery_query`，并按需设置 `recovery_name` 和 `recovery_unit`。查询应返回一个有限的标量或一条即时向量样本。查询失败、无结果或结果包含多条时序时，恢复通知会显示「恢复值不可用」。
+
+#### Telegram 触发示例
+
+```text
+🔥 Prometheus 告警触发
+
+告警名称: NodeMemoryAvailableLow
+告警级别: warning
+告警实例: node-01:9100
+告警主机: node-01:9100
+开始时间: 2026-12-16T06:09:41.322Z
+告警摘要: 节点可用内存不足
+告警详情: 节点 node-01:9100 可用内存已连续 5 分钟低于 15%，当前剩余 13.00%。
+```
+
+#### Telegram 恢复示例
+
+恢复时间点的可用内存为 18.42%，按 `100% − 18.42%` 得到使用率 81.58%。
+
+```text
+✅ Prometheus 告警恢复
+
+告警名称: NodeMemoryAvailableLow
+告警级别: warning
+告警实例: node-01:9100
+告警主机: node-01:9100
+开始时间: 2026-12-16T06:09:41.322Z
+恢复时间: 2026-12-16T06:10:41.322Z
+告警摘要: 节点可用内存不足
+恢复值: 内存使用率 81.58%
+```
+
 ### 运行效果图
 
 程序运行后，访问默认地址 `http://localhost:8080` 的效果如下。
