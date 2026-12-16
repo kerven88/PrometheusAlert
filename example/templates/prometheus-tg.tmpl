@@ -14,12 +14,15 @@
 ✅ *Prometheus 告警恢复*
 
 *告警名称:* {{ .labels.alertname | tgCode }}
+*告警级别:* {{ .labels.severity | tgCode }}
 *告警实例:* {{ .labels.instance | tgCode }}
+*告警主机:* {{ if .labels.node }}{{ .labels.node | tgCode }}{{ else }}{{ .labels.instance | tgCode }}{{ end }}
+*开始时间:* {{ .startsAt | tgCode }}
 *恢复时间:* {{ .endsAt | tgCode }}
+*告警摘要:* {{ .annotations.summary | tgMarkdown }}
+*告警详情（告警期间）:* {{ .annotations.description | tgMarkdown }}
 {{ if .annotations.recovery_query -}}
 *恢复详情:* {{ with .annotations.recovery_name }}{{ . | tgMarkdown }}，{{ end }}触发告警值: {{ if .recovery.triggerValue }}{{ .recovery.triggerValue | tgMarkdown }}{{ with .annotations.recovery_unit }}{{ . | tgMarkdown }}{{ end }}{{ else }}不可用{{ end }}，恢复值: {{ if eq .recovery.status "ok" }}{{ .recovery.value | tgMarkdown }}{{ with .annotations.recovery_unit }}{{ . | tgMarkdown }}{{ end }}{{ else }}不可用{{ end }}
-{{ else -}}
-*告警期间详情:* {{ .annotations.description | tgMarkdown }}
 {{ end }}
 
 {{ end }}

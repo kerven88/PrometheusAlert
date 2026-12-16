@@ -61,7 +61,7 @@ func TestPrometheusRecoveryTelegram(t *testing.T) {
 		{"partial result", "resolved", "missing at recovery", "触发告警值: 87%，恢复值: 不可用", false, true},
 		{"API failure", "resolved", "failed", "恢复值: 不可用", false, true},
 		{"disabled", "resolved", "ignored", "恢复值: 不可用", true, false},
-		{"no query", "resolved", "", "告警期间详情:* old", false, false},
+		{"no query", "resolved", "", "告警详情（告警期间）:* old", false, false},
 		{"firing", "firing", "ignored", "告警详情:* old", false, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -92,8 +92,8 @@ func TestPrometheusRecoveryTelegram(t *testing.T) {
 			if err != nil || !strings.Contains(rendered, tc.want) {
 				t.Fatalf("rendered = %q, err = %v, want %q", rendered, err, tc.want)
 			}
-			if tc.queried && strings.Contains(rendered, "old") {
-				t.Fatalf("recovery notification contains firing description: %q", rendered)
+			if tc.status == "resolved" && !strings.Contains(rendered, "*告警详情（告警期间）:* old") {
+				t.Fatalf("recovery notification is missing the historical alert description: %q", rendered)
 			}
 		})
 	}
