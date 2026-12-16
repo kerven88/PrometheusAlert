@@ -54,13 +54,13 @@ func TestPrometheusRecoveryTelegram(t *testing.T) {
 		name, status, query, want string
 		disabled, queried         bool
 	}{
-		{"vector", "resolved", `memory_usage{instance="node:9100"}`, "恢复详情:* 内存使用率\n*触发时:* 87%\n*恢复时:* 81.58%", false, true},
-		{"scalar zero", "resolved", "zero", "触发时:* 0%\n*恢复时:* 0%", false, true},
-		{"empty vector", "resolved", "missing", "恢复时:* 不可用", false, true},
-		{"ambiguous vector", "resolved", "multiple", "恢复时:* 不可用", false, true},
-		{"partial result", "resolved", "missing at recovery", "触发时:* 87%\n*恢复时:* 不可用", false, true},
-		{"API failure", "resolved", "failed", "恢复时:* 不可用", false, true},
-		{"disabled", "resolved", "ignored", "恢复时:* 不可用", true, false},
+		{"vector", "resolved", `memory_usage{instance="node:9100"}`, "恢复详情:* 内存使用率，触发告警值: 87%，恢复值: 81.58%", false, true},
+		{"scalar zero", "resolved", "zero", "触发告警值: 0%，恢复值: 0%", false, true},
+		{"empty vector", "resolved", "missing", "恢复值: 不可用", false, true},
+		{"ambiguous vector", "resolved", "multiple", "恢复值: 不可用", false, true},
+		{"partial result", "resolved", "missing at recovery", "触发告警值: 87%，恢复值: 不可用", false, true},
+		{"API failure", "resolved", "failed", "恢复值: 不可用", false, true},
+		{"disabled", "resolved", "ignored", "恢复值: 不可用", true, false},
 		{"no query", "resolved", "", "告警期间详情:* old", false, false},
 		{"firing", "firing", "ignored", "告警详情:* old", false, false},
 	} {

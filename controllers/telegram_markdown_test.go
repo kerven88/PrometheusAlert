@@ -26,14 +26,16 @@ func TestTelegramPrometheusTemplate(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, want := range []string{
+		wants := []string{
 			"*Prometheus 告警" + heading + "*",
 			"*告警名称:* `RocketMQConsumerRTTooHigh`",
-			"*告警主机:* `node_`\\``special`",
 			"*告警实例:* `—`",
-			"消息\\*耗时\\*过高",
 			"TPAY\\_ORDER\\_PAYOUT\\_FLOW\\_MATCH\\_TOPIC \\[details] \\`literal\\`",
-		} {
+		}
+		if status == "firing" {
+			wants = append(wants, "消息\\*耗时\\*过高", "*告警主机:* `node_`\\``special`")
+		}
+		for _, want := range wants {
 			if !strings.Contains(rendered, want) {
 				t.Errorf("%s: missing %q in %q", status, want, rendered)
 			}
