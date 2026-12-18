@@ -1,23 +1,67 @@
 {
+  "version": "4",
+  "receiver": "prometheus-tg",
   "status": "firing",
+  "groupLabels": {
+    "alertname": "NodeMemoryAvailableLow"
+  },
+  "commonLabels": {
+    "alertname": "NodeMemoryAvailableLow",
+    "severity": "warning",
+    "instance": "node-01:9100",
+    "job": "node-exporter",
+    "node": "node-01:9100"
+  },
+  "commonAnnotations": {
+    "summary": "节点可用内存不足",
+    "description": "节点 node-01:9100 可用内存已连续 5 分钟低于 15%，当前剩余 13.00%。",
+    "recovery_name": "内存使用率",
+    "recovery_unit": "%",
+    "recovery_query": "round(10000 * (1 - node_memory_MemAvailable_bytes{job=\"node-exporter\",instance=\"node-01:9100\"} / node_memory_MemTotal_bytes{job=\"node-exporter\",instance=\"node-01:9100\"})) / 100"
+  },
   "alerts": [
     {
       "status": "firing",
       "labels": {
-        "alertname": "RocketMQConsumerRTTooHigh",
+        "alertname": "NodeMemoryAvailableLow",
         "severity": "warning",
-        "instance": "172.31.56.253:9100",
-        "node": "rocketmq-consumer-01",
-        "group": "tpay-order-payout-flow-match-group",
-        "clientId": "172.31.56.253@1#7969636954294206",
-        "topic": "TPAY_ORDER_PAYOUT_FLOW_MATCH_TOPIC"
+        "instance": "node-01:9100",
+        "job": "node-exporter",
+        "node": "node-01:9100"
       },
       "annotations": {
-        "summary": "RocketMQ 单条消息消费耗时过高",
-        "description": "消费组 tpay-order-payout-flow-match-group，客户端 172.31.56.253@1#7969636954294206，Topic TPAY_ORDER_PAYOUT_FLOW_MATCH_TOPIC 平均消费耗时超过 1000ms，当前值为 1706.00ms。"
+        "summary": "节点可用内存不足",
+        "description": "节点 node-01:9100 可用内存已连续 5 分钟低于 15%，当前剩余 13.00%。",
+        "recovery_name": "内存使用率",
+        "recovery_unit": "%",
+        "recovery_query": "round(10000 * (1 - node_memory_MemAvailable_bytes{job=\"node-exporter\",instance=\"node-01:9100\"} / node_memory_MemTotal_bytes{job=\"node-exporter\",instance=\"node-01:9100\"})) / 100"
       },
-      "startsAt": "2026-12-09T09:32:27.492Z",
+      "startsAt": "2026-12-16T06:09:41.322Z",
       "endsAt": "0001-01-01T00:00:00Z"
+    },
+    {
+      "status": "resolved",
+      "labels": {
+        "alertname": "NodeMemoryAvailableLow",
+        "severity": "warning",
+        "instance": "node-01:9100",
+        "job": "node-exporter",
+        "node": "node-01:9100"
+      },
+      "annotations": {
+        "summary": "节点可用内存不足",
+        "description": "节点 node-01:9100 可用内存已连续 5 分钟低于 15%，当前剩余 13.00%。",
+        "recovery_name": "内存使用率",
+        "recovery_unit": "%",
+        "recovery_query": "round(10000 * (1 - node_memory_MemAvailable_bytes{job=\"node-exporter\",instance=\"node-01:9100\"} / node_memory_MemTotal_bytes{job=\"node-exporter\",instance=\"node-01:9100\"})) / 100"
+      },
+      "startsAt": "2026-12-16T06:09:41.322Z",
+      "endsAt": "2026-12-16T06:10:41.322Z",
+      "recovery": {
+        "status": "ok",
+        "triggerValue": "87",
+        "value": "81.58"
+      }
     }
   ]
 }
