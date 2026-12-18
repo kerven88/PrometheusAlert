@@ -193,7 +193,7 @@ curl -fsS "$ES_URL/prometheusalert-*/_count?pretty"
 
 #### 2. 初始化 Elasticsearch Runtime Mapping 和索引模板
 
-服务名称、告警级别、实例、告警状态和告警名称存放在原始告警 JSON（`original_payload`）中。Runtime Mapping 在查询时将它们解析成可筛选和聚合的字段，已有历史索引无需重新写入数据。
+服务名称、告警级别、实例、主机、告警状态和告警名称存放在原始告警 JSON（`original_payload`）中。Runtime Mapping 在查询时将它们解析成可筛选和聚合的字段，已有历史索引无需重新写入数据。
 
 初始化所需文件均位于 `example/templates` 目录。
 
@@ -239,7 +239,7 @@ bash prometheusalert-elasticsearch-setup.sh "$ES_URL"
 
 进入 **Dashboards → Import**，上传 [Grafana Dashboard JSON](example/templates/prometheusalert-grafana-dashboard.json)，选择刚创建的 Elasticsearch 数据源并导入。更新模板时可以重新导入同一个 JSON 并覆盖已有 Dashboard。
 
-Dashboard 提供服务名称、告警级别、告警实例和触发 / 恢复状态四个筛选器，包含告警记录总数、触发和恢复数量、通知失败数量、历史告警曲线、级别与发送状态分布、服务及实例排行、告警详情等 12 个面板。告警级别使用固定配色，`warning` 为黄色、`critical` 为红色、`info` 为蓝色。
+Dashboard 提供服务名称、告警级别、告警实例、告警主机和触发 / 恢复状态五个筛选器，包含告警记录总数、触发和恢复数量、通知失败数量、历史告警曲线、级别与发送状态分布、服务、实例及主机排行、告警详情等 13 个面板。告警级别使用固定配色，`warning` 为黄色、`critical` 为红色、`info` 为蓝色。
 
 #### 4. 告警字段和统计口径
 
@@ -248,6 +248,7 @@ Dashboard 提供服务名称、告警级别、告警实例和触发 / 恢复状�
 | `alert_service` | 告警标签 `middleware`，缺失或为空时显示 `-` |
 | `alert_severity` | 告警标签 `severity` |
 | `alert_instance` | 告警标签 `instance` |
+| `alert_node` | 告警标签 `node`，缺失或为空时使用 `instance`，两者均缺失时显示 `-` |
 | `alert_state` | 原始告警状态 `firing`（触发）或 `resolved`（恢复） |
 | `alert_name` | 告警标签 `alertname` |
 | `status` | 通知发送状态，例如 `success`、`failed`、`muted` |
@@ -287,6 +288,7 @@ curl -fsS -X POST "$ES_URL/prometheusalert-*/_search?pretty" \
       "alert_service",
       "alert_severity",
       "alert_instance",
+      "alert_node",
       "alert_state",
       "alert_name"
     ],
@@ -301,7 +303,7 @@ curl -fsS -X POST "$ES_URL/prometheusalert-*/_search?pretty" \
 curl -fsS "$ES_URL/_index_template?filter_path=index_templates.name,index_templates.index_template.index_patterns,index_templates.index_template.priority&pretty"
 ```
 
-如果历史数据存在但查询结果缺少运行时字段，重新执行第 2 步的初始化脚本，再刷新 Grafana。新增或调整 Runtime Mapping 后也可以使用同一个脚本同步现有索引和未来月份的索引模板。
+如果历史数据存在但查询结果缺少运行时字段（例如升级 Dashboard 后缺少 `alert_node`），请先将第 2 步的初始化脚本和两个 Elasticsearch JSON 配置文件全部更新为最新版本，再运行脚本并刷新 Grafana。脚本会检查 Dashboard 所需的六个运行时字段及配置文件的一致性，并同步现有索引和未来月份的索引模板。
 
 <br/>
 

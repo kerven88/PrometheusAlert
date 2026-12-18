@@ -43,12 +43,22 @@ new_template_name='prometheusalert-grafana-runtime'
 mapping_file="$script_dir/prometheusalert-elasticsearch-runtime-mapping.json"
 seed_file="$script_dir/prometheusalert-elasticsearch-index-template.json"
 
-if ! jq -e '.runtime | type == "object" and length > 0' "$mapping_file" >/dev/null; then
-  echo "Invalid runtime mapping: $mapping_file" >&2
+if ! jq -e '
+  .runtime as $runtime
+  | all(["alert_service", "alert_severity", "alert_instance", "alert_node", "alert_state", "alert_name"][];
+      . as $field
+      | $runtime[$field].type == "keyword"
+        and ($runtime[$field].script.source | type == "string" and length > 0))
+' "$mapping_file" >/dev/null; then
+  echo "The runtime mapping is missing a required dashboard field (including alert_node)." >&2
+  echo "Copy the latest prometheusalert-elasticsearch-runtime-mapping.json alongside this script." >&2
   exit 1
 fi
-if ! jq -e '.template.mappings | type == "object"' "$seed_file" >/dev/null; then
-  echo "Invalid index template: $seed_file" >&2
+if ! jq -e --slurpfile mapping "$mapping_file" '
+  .template.mappings.runtime == $mapping[0].runtime
+' "$seed_file" >/dev/null; then
+  echo "The index template does not match the runtime mapping." >&2
+  echo "Copy the latest prometheusalert-elasticsearch-index-template.json alongside this script." >&2
   exit 1
 fi
 
@@ -134,6 +144,7 @@ merge_runtime() {
 
 echo "Elasticsearch: $es_url"
 echo "Future index:  $next_index"
+echo "Runtime fields: $(jq -r '.runtime | keys | join(", ")' "$mapping_file")"
 
 echo "[1/4] Configure the effective index template"
 api GET '/_index_template' "$work_dir/templates.json"

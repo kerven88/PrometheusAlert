@@ -26,9 +26,9 @@
   "id": null,
   "uid": "prometheusalert-es-history",
   "title": "PrometheusAlert | 历史告警分析 (Elasticsearch)",
-  "description": "统计 Elasticsearch 通知记录。使用 alert_service、alert_severity、alert_instance、alert_state 四个筛选器。需先应用配套 Elasticsearch runtime mapping。 服务名称取 middleware 标签，缺失或为空时显示 -。",
+  "description": "统计 Elasticsearch 通知记录。使用 alert_service、alert_severity、alert_instance、alert_node、alert_state 五个筛选器。需先应用配套 Elasticsearch runtime mapping。 服务名称取 middleware 标签，缺失或为空时显示 -。",
   "schemaVersion": 39,
-  "version": 4,
+  "version": 10,
   "editable": true,
   "tags": [
     "prometheusalert",
@@ -117,6 +117,30 @@
         "skipUrlSync": false
       },
       {
+        "name": "node",
+        "label": "告警主机",
+        "type": "query",
+        "datasource": {
+          "type": "elasticsearch",
+          "uid": "${DS_ELASTICSEARCH}"
+        },
+        "query": "{\"find\":\"terms\",\"field\":\"alert_node\",\"query\":\"source.keyword:\\\"Prometheus\\\"\",\"size\":1000}",
+        "definition": "{\"find\":\"terms\",\"field\":\"alert_node\",\"query\":\"source.keyword:\\\"Prometheus\\\"\",\"size\":1000}",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": "*",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": [],
+        "hide": 0,
+        "skipUrlSync": false
+      },
+      {
         "name": "state",
         "label": "触发 / 恢复",
         "type": "query",
@@ -168,7 +192,7 @@
             "type": "elasticsearch",
             "uid": "${DS_ELASTICSEARCH}"
           },
-          "query": "source.keyword:\"Prometheus\" AND alert_service:${service:lucene} AND alert_severity:${severity:lucene} AND alert_instance:${instance:lucene} AND alert_state:${state:lucene}",
+          "query": "source.keyword:\"Prometheus\" AND alert_service:${service:lucene} AND alert_severity:${severity:lucene} AND alert_instance:${instance:lucene} AND alert_node:${node:lucene} AND alert_state:${state:lucene}",
           "alias": "",
           "metrics": [
             {
@@ -253,7 +277,7 @@
             "type": "elasticsearch",
             "uid": "${DS_ELASTICSEARCH}"
           },
-          "query": "source.keyword:\"Prometheus\" AND alert_service:${service:lucene} AND alert_severity:${severity:lucene} AND alert_instance:${instance:lucene} AND alert_state:${state:lucene} AND alert_state:\"firing\"",
+          "query": "source.keyword:\"Prometheus\" AND alert_service:${service:lucene} AND alert_severity:${severity:lucene} AND alert_instance:${instance:lucene} AND alert_node:${node:lucene} AND alert_state:${state:lucene} AND alert_state:\"firing\"",
           "alias": "",
           "metrics": [
             {
@@ -338,7 +362,7 @@
             "type": "elasticsearch",
             "uid": "${DS_ELASTICSEARCH}"
           },
-          "query": "source.keyword:\"Prometheus\" AND alert_service:${service:lucene} AND alert_severity:${severity:lucene} AND alert_instance:${instance:lucene} AND alert_state:${state:lucene} AND alert_state:\"resolved\"",
+          "query": "source.keyword:\"Prometheus\" AND alert_service:${service:lucene} AND alert_severity:${severity:lucene} AND alert_instance:${instance:lucene} AND alert_node:${node:lucene} AND alert_state:${state:lucene} AND alert_state:\"resolved\"",
           "alias": "",
           "metrics": [
             {
@@ -423,7 +447,7 @@
             "type": "elasticsearch",
             "uid": "${DS_ELASTICSEARCH}"
           },
-          "query": "source.keyword:\"Prometheus\" AND alert_service:${service:lucene} AND alert_severity:${severity:lucene} AND alert_instance:${instance:lucene} AND alert_state:${state:lucene} AND status.keyword:\"failed\"",
+          "query": "source.keyword:\"Prometheus\" AND alert_service:${service:lucene} AND alert_severity:${severity:lucene} AND alert_instance:${instance:lucene} AND alert_node:${node:lucene} AND alert_state:${state:lucene} AND status.keyword:\"failed\"",
           "alias": "",
           "metrics": [
             {
@@ -508,7 +532,7 @@
             "type": "elasticsearch",
             "uid": "${DS_ELASTICSEARCH}"
           },
-          "query": "source.keyword:\"Prometheus\" AND alert_service:${service:lucene} AND alert_severity:${severity:lucene} AND alert_instance:${instance:lucene} AND alert_state:${state:lucene} AND alert_state:\"firing\"",
+          "query": "source.keyword:\"Prometheus\" AND alert_service:${service:lucene} AND alert_severity:${severity:lucene} AND alert_instance:${instance:lucene} AND alert_node:${node:lucene} AND alert_state:${state:lucene} AND alert_state:\"firing\"",
           "alias": "触发",
           "metrics": [
             {
@@ -536,7 +560,7 @@
             "type": "elasticsearch",
             "uid": "${DS_ELASTICSEARCH}"
           },
-          "query": "source.keyword:\"Prometheus\" AND alert_service:${service:lucene} AND alert_severity:${severity:lucene} AND alert_instance:${instance:lucene} AND alert_state:${state:lucene} AND alert_state:\"resolved\"",
+          "query": "source.keyword:\"Prometheus\" AND alert_service:${service:lucene} AND alert_severity:${severity:lucene} AND alert_instance:${instance:lucene} AND alert_node:${node:lucene} AND alert_state:${state:lucene} AND alert_state:\"resolved\"",
           "alias": "恢复",
           "metrics": [
             {
@@ -649,7 +673,7 @@
             "type": "elasticsearch",
             "uid": "${DS_ELASTICSEARCH}"
           },
-          "query": "source.keyword:\"Prometheus\" AND alert_service:${service:lucene} AND alert_severity:${severity:lucene} AND alert_instance:${instance:lucene} AND alert_state:${state:lucene}",
+          "query": "source.keyword:\"Prometheus\" AND alert_service:${service:lucene} AND alert_severity:${severity:lucene} AND alert_instance:${instance:lucene} AND alert_node:${node:lucene} AND alert_state:${state:lucene}",
           "alias": "{{term alert_severity}}",
           "metrics": [
             {
@@ -789,7 +813,7 @@
             "type": "elasticsearch",
             "uid": "${DS_ELASTICSEARCH}"
           },
-          "query": "source.keyword:\"Prometheus\" AND alert_service:${service:lucene} AND alert_severity:${severity:lucene} AND alert_instance:${instance:lucene} AND alert_state:${state:lucene}",
+          "query": "source.keyword:\"Prometheus\" AND alert_service:${service:lucene} AND alert_severity:${severity:lucene} AND alert_instance:${instance:lucene} AND alert_node:${node:lucene} AND alert_state:${state:lucene}",
           "alias": "{{term status.keyword}}",
           "metrics": [
             {
@@ -863,8 +887,8 @@
       }
     },
     {
-      "id": 8,
-      "title": "服务名称 TOP 20",
+      "id": 9,
+      "title": "告警实例 TOP 20",
       "type": "bargauge",
       "datasource": {
         "type": "elasticsearch",
@@ -883,99 +907,7 @@
             "type": "elasticsearch",
             "uid": "${DS_ELASTICSEARCH}"
           },
-          "query": "source.keyword:\"Prometheus\" AND alert_service:${service:lucene} AND alert_severity:${severity:lucene} AND alert_instance:${instance:lucene} AND alert_state:${state:lucene}",
-          "alias": "{{term alert_service}}",
-          "metrics": [
-            {
-              "id": "1",
-              "type": "count"
-            }
-          ],
-          "bucketAggs": [
-            {
-              "id": "2",
-              "type": "terms",
-              "field": "alert_service",
-              "settings": {
-                "size": "20",
-                "order": "desc",
-                "orderBy": "_count",
-                "min_doc_count": "1"
-              }
-            },
-            {
-              "id": "3",
-              "type": "date_histogram",
-              "field": "@timestamp",
-              "settings": {
-                "interval": "auto",
-                "min_doc_count": "0",
-                "trimEdges": "0"
-              }
-            }
-          ],
-          "timeField": "@timestamp"
-        }
-      ],
-      "description": "统计当前筛选条件内的 ES 通知记录数。同一告警重复发送或发往多个渠道会形成多条记录。 服务名称取 middleware 标签，缺失或为空时显示 -。",
-      "pluginVersion": "12.0.0",
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "sum"
-          ],
-          "values": false,
-          "fields": ""
-        },
-        "orientation": "horizontal",
-        "displayMode": "gradient",
-        "showUnfilled": true,
-        "minVizWidth": 8,
-        "minVizHeight": 48,
-        "namePlacement": "top",
-        "valueMode": "color",
-        "sizing": "manual",
-        "maxVizHeight": 56,
-        "text": {
-          "titleSize": 13,
-          "valueSize": 18
-        }
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "decimals": 0,
-          "color": {
-            "mode": "palette-classic"
-          },
-          "min": 0,
-          "fieldMinMax": false
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 9,
-      "title": "告警实例 TOP 20",
-      "type": "bargauge",
-      "datasource": {
-        "type": "elasticsearch",
-        "uid": "${DS_ELASTICSEARCH}"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 21,
-        "w": 12,
-        "h": 10
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "elasticsearch",
-            "uid": "${DS_ELASTICSEARCH}"
-          },
-          "query": "source.keyword:\"Prometheus\" AND alert_service:${service:lucene} AND alert_severity:${severity:lucene} AND alert_instance:${instance:lucene} AND alert_state:${state:lucene}",
+          "query": "source.keyword:\"Prometheus\" AND alert_service:${service:lucene} AND alert_severity:${severity:lucene} AND alert_instance:${instance:lucene} AND alert_node:${node:lucene} AND alert_state:${state:lucene}",
           "alias": "{{term alert_instance}}",
           "metrics": [
             {
@@ -1047,16 +979,16 @@
       }
     },
     {
-      "id": 10,
-      "title": "告警名称 TOP 20",
+      "id": 13,
+      "title": "告警主机 TOP 20",
       "type": "bargauge",
       "datasource": {
         "type": "elasticsearch",
         "uid": "${DS_ELASTICSEARCH}"
       },
       "gridPos": {
-        "x": 0,
-        "y": 31,
+        "x": 12,
+        "y": 21,
         "w": 12,
         "h": 10
       },
@@ -1067,8 +999,8 @@
             "type": "elasticsearch",
             "uid": "${DS_ELASTICSEARCH}"
           },
-          "query": "source.keyword:\"Prometheus\" AND alert_service:${service:lucene} AND alert_severity:${severity:lucene} AND alert_instance:${instance:lucene} AND alert_state:${state:lucene}",
-          "alias": "{{term alert_name}}",
+          "query": "source.keyword:\"Prometheus\" AND alert_service:${service:lucene} AND alert_severity:${severity:lucene} AND alert_instance:${instance:lucene} AND alert_node:${node:lucene} AND alert_state:${state:lucene}",
+          "alias": "{{term alert_node}}",
           "metrics": [
             {
               "id": "1",
@@ -1079,7 +1011,7 @@
             {
               "id": "2",
               "type": "terms",
-              "field": "alert_name",
+              "field": "alert_node",
               "settings": {
                 "size": "20",
                 "order": "desc",
@@ -1101,7 +1033,99 @@
           "timeField": "@timestamp"
         }
       ],
-      "description": "统计当前筛选条件内的 ES 通知记录数。同一告警重复发送或发往多个渠道会形成多条记录。",
+      "description": "按告警主机统计当前筛选条件内的 ES 通知记录数。同一告警重复发送或发往多个渠道会形成多条记录。",
+      "pluginVersion": "12.0.0",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "minVizWidth": 8,
+        "minVizHeight": 48,
+        "namePlacement": "top",
+        "valueMode": "color",
+        "sizing": "manual",
+        "maxVizHeight": 56,
+        "text": {
+          "titleSize": 13,
+          "valueSize": 18
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "fieldMinMax": false
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "title": "服务名称 TOP 20",
+      "type": "bargauge",
+      "datasource": {
+        "type": "elasticsearch",
+        "uid": "${DS_ELASTICSEARCH}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "elasticsearch",
+            "uid": "${DS_ELASTICSEARCH}"
+          },
+          "query": "source.keyword:\"Prometheus\" AND alert_service:${service:lucene} AND alert_severity:${severity:lucene} AND alert_instance:${instance:lucene} AND alert_node:${node:lucene} AND alert_state:${state:lucene}",
+          "alias": "{{term alert_service}}",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "count"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "2",
+              "type": "terms",
+              "field": "alert_service",
+              "settings": {
+                "size": "20",
+                "order": "desc",
+                "orderBy": "_count",
+                "min_doc_count": "1"
+              }
+            },
+            {
+              "id": "3",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "0",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        }
+      ],
+      "description": "统计当前筛选条件内的 ES 通知记录数。同一告警重复发送或发往多个渠道会形成多条记录。 服务名称取 middleware 标签，缺失或为空时显示 -。",
       "pluginVersion": "12.0.0",
       "options": {
         "reduceOptions": {
@@ -1159,7 +1183,7 @@
             "type": "elasticsearch",
             "uid": "${DS_ELASTICSEARCH}"
           },
-          "query": "source.keyword:\"Prometheus\" AND alert_service:${service:lucene} AND alert_severity:${severity:lucene} AND alert_instance:${instance:lucene} AND alert_state:${state:lucene}",
+          "query": "source.keyword:\"Prometheus\" AND alert_service:${service:lucene} AND alert_severity:${severity:lucene} AND alert_instance:${instance:lucene} AND alert_node:${node:lucene} AND alert_state:${state:lucene}",
           "alias": "{{term channel.keyword}}",
           "metrics": [
             {
@@ -1231,6 +1255,98 @@
       }
     },
     {
+      "id": 10,
+      "title": "告警名称 TOP 20",
+      "type": "bargauge",
+      "datasource": {
+        "type": "elasticsearch",
+        "uid": "${DS_ELASTICSEARCH}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 41,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "elasticsearch",
+            "uid": "${DS_ELASTICSEARCH}"
+          },
+          "query": "source.keyword:\"Prometheus\" AND alert_service:${service:lucene} AND alert_severity:${severity:lucene} AND alert_instance:${instance:lucene} AND alert_node:${node:lucene} AND alert_state:${state:lucene}",
+          "alias": "{{term alert_name}}",
+          "metrics": [
+            {
+              "id": "1",
+              "type": "count"
+            }
+          ],
+          "bucketAggs": [
+            {
+              "id": "2",
+              "type": "terms",
+              "field": "alert_name",
+              "settings": {
+                "size": "20",
+                "order": "desc",
+                "orderBy": "_count",
+                "min_doc_count": "1"
+              }
+            },
+            {
+              "id": "3",
+              "type": "date_histogram",
+              "field": "@timestamp",
+              "settings": {
+                "interval": "auto",
+                "min_doc_count": "0",
+                "trimEdges": "0"
+              }
+            }
+          ],
+          "timeField": "@timestamp"
+        }
+      ],
+      "description": "统计当前筛选条件内的 ES 通知记录数。同一告警重复发送或发往多个渠道会形成多条记录。",
+      "pluginVersion": "12.0.0",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "minVizWidth": 8,
+        "minVizHeight": 48,
+        "namePlacement": "top",
+        "valueMode": "color",
+        "sizing": "manual",
+        "maxVizHeight": 56,
+        "text": {
+          "titleSize": 13,
+          "valueSize": 18
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "fieldMinMax": false
+        },
+        "overrides": []
+      }
+    },
+    {
       "id": 12,
       "title": "历史告警详情",
       "type": "table",
@@ -1240,7 +1356,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 41,
+        "y": 51,
         "w": 24,
         "h": 15
       },
@@ -1251,7 +1367,7 @@
             "type": "elasticsearch",
             "uid": "${DS_ELASTICSEARCH}"
           },
-          "query": "source.keyword:\"Prometheus\" AND alert_service:${service:lucene} AND alert_severity:${severity:lucene} AND alert_instance:${instance:lucene} AND alert_state:${state:lucene}",
+          "query": "source.keyword:\"Prometheus\" AND alert_service:${service:lucene} AND alert_severity:${severity:lucene} AND alert_instance:${instance:lucene} AND alert_node:${node:lucene} AND alert_state:${state:lucene}",
           "alias": "",
           "metrics": [
             {
@@ -1267,7 +1383,7 @@
           "includeRuntimeFields": true
         }
       ],
-      "description": "最近 200 条通知记录，按当前筛选条件查询。服务名称取 middleware 标签，缺失或为空时显示 -。",
+      "description": "最近 200 条通知记录，按当前筛选条件查询。服务名称取 middleware 标签，缺失或为空时显示 -。 表格支持分页及单元格完整内容查看；宽度不足时可横向滚动，时间列固定。 告警主机优先读取 node，缺失时使用 instance。",
       "pluginVersion": "12.0.0",
       "options": {
         "showHeader": true,
@@ -1277,7 +1393,12 @@
             "displayName": "时间",
             "desc": true
           }
-        ]
+        ],
+        "enablePagination": true,
+        "frozenColumns": {
+          "left": 1
+        },
+        "maxRowHeight": 72
       },
       "fieldConfig": {
         "defaults": {
@@ -1286,7 +1407,9 @@
             "cellOptions": {
               "type": "auto"
             },
-            "inspect": true
+            "inspect": true,
+            "minWidth": 50,
+            "wrapHeaderText": false
           },
           "unit": "none"
         },
@@ -1299,7 +1422,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 155
+                "value": 160
               }
             ]
           },
@@ -1311,7 +1434,11 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 180
+                "value": 100
+              },
+              {
+                "id": "custom.wrapText",
+                "value": true
               }
             ]
           },
@@ -1323,7 +1450,40 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 100
+                "value": 84
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "warning": {
+                        "text": "warning",
+                        "color": "#FADE2A",
+                        "index": 0
+                      },
+                      "critical": {
+                        "text": "critical",
+                        "color": "#F2495C",
+                        "index": 1
+                      },
+                      "info": {
+                        "text": "info",
+                        "color": "#5794F2",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic",
+                  "applyToRow": false
+                }
               }
             ]
           },
@@ -1335,7 +1495,27 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 200
+                "value": 140
+              },
+              {
+                "id": "custom.wrapText",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "告警主机"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              },
+              {
+                "id": "custom.wrapText",
+                "value": true
               }
             ]
           },
@@ -1347,7 +1527,35 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 110
+                "value": 84
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "firing": {
+                        "text": "firing",
+                        "color": "#F2495C",
+                        "index": 0
+                      },
+                      "resolved": {
+                        "text": "resolved",
+                        "color": "#73BF69",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic",
+                  "applyToRow": false
+                }
               }
             ]
           },
@@ -1359,7 +1567,11 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 320
+                "value": 145
+              },
+              {
+                "id": "custom.wrapText",
+                "value": true
               }
             ]
           },
@@ -1371,7 +1583,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 90
+                "value": 84
               }
             ]
           },
@@ -1383,7 +1595,35 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 100
+                "value": 84
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "success": {
+                        "text": "success",
+                        "color": "#73BF69",
+                        "index": 0
+                      },
+                      "failed": {
+                        "text": "failed",
+                        "color": "#F2495C",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic",
+                  "applyToRow": false
+                }
               }
             ]
           },
@@ -1395,7 +1635,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 300
+                "value": 90
               }
             ]
           },
@@ -1407,7 +1647,11 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 200
+                "value": 84
+              },
+              {
+                "id": "custom.wrapText",
+                "value": true
               }
             ]
           },
@@ -1419,13 +1663,34 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 320
+                "value": 84
               }
             ]
           }
         ]
       },
       "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "@timestamp",
+                "alert_service",
+                "alert_severity",
+                "alert_instance",
+                "alert_node",
+                "alert_state",
+                "alert_name",
+                "channel",
+                "status",
+                "summary",
+                "result",
+                "original_payload"
+              ]
+            }
+          }
+        },
         {
           "id": "organize",
           "options": {
@@ -1441,19 +1706,21 @@
               "alert_service": 1,
               "alert_severity": 2,
               "alert_instance": 3,
-              "alert_state": 4,
-              "alert_name": 5,
-              "channel": 6,
-              "status": 7,
-              "summary": 8,
-              "result": 9,
-              "original_payload": 10
+              "alert_node": 4,
+              "alert_state": 5,
+              "alert_name": 6,
+              "channel": 7,
+              "status": 8,
+              "summary": 9,
+              "result": 10,
+              "original_payload": 11
             },
             "renameByName": {
               "@timestamp": "时间",
               "alert_service": "服务名称",
               "alert_severity": "告警级别",
               "alert_instance": "告警实例",
+              "alert_node": "告警主机",
               "alert_state": "告警状态",
               "alert_name": "告警名称",
               "channel": "通知渠道",
