@@ -157,6 +157,154 @@ feiyu563/prometheus-alert:master
 
 <br/>
 
+### Elasticsearch 和 Grafana 历史告警分析
+
+PrometheusAlert 可以将通知记录异步写入 Elasticsearch，再通过 Grafana 查询历史告警、统计告警趋势和通知发送状态。项目提供了 Dashboard 和初始化脚本，配置示例基于 Elasticsearch 8.17 和 Grafana 12/13 的 Elasticsearch 数据源，无需部署 Kibana。
+
+#### 1. 开启告警记录和 Elasticsearch 写入
+
+修改 `conf/app.conf`。
+
+```ini
+# 开启系统数据库中的告警记录
+AlertRecord=1
+
+# 额外将通知记录写入 Elasticsearch
+alert_to_es=1
+to_es_url=http://127.0.0.1:9200
+
+# Elasticsearch 开启认证时填写
+# to_es_user=prometheusalert
+# to_es_pwd=your-password
+```
+
+将 `to_es_url` 替换为 PrometheusAlert 实际可访问的 Elasticsearch 地址。配置多个 ES 节点时，使用分号分隔地址。修改后重启 PrometheusAlert，使 Elasticsearch 客户端按新配置初始化。
+
+告警记录按年月写入 `prometheusalert-YYYYMM` 索引，例如 `prometheusalert-202612`，时间字段为 `@timestamp`。接收到新告警后，可以检查 ES 中是否已生成记录。
+
+```bash
+export ES_URL="http://127.0.0.1:9200"
+
+curl -fsS "$ES_URL/_cat/indices/prometheusalert-*?v"
+curl -fsS "$ES_URL/prometheusalert-*/_count?pretty"
+```
+
+若只需要 PrometheusAlert 自带的告警历史页面，可以设置 `AlertRecord=1`、`alert_to_es=0`，此时仍会向系统数据库写入告警记录。
+
+#### 2. 初始化 Elasticsearch Runtime Mapping 和索引模板
+
+服务名称、告警级别、实例、告警状态和告警名称存放在原始告警 JSON（`original_payload`）中。Runtime Mapping 在查询时将它们解析成可筛选和聚合的字段，已有历史索引无需重新写入数据。
+
+初始化所需文件均位于 `example/templates` 目录。
+
+| 文件 | 用途 |
+| --- | --- |
+| [prometheusalert-elasticsearch-setup.sh](example/templates/prometheusalert-elasticsearch-setup.sh) | 自动配置 ES、备份并合并模板、执行验证 |
+| [prometheusalert-elasticsearch-runtime-mapping.json](example/templates/prometheusalert-elasticsearch-runtime-mapping.json) | 已有索引的 Runtime Mapping |
+| [prometheusalert-elasticsearch-index-template.json](example/templates/prometheusalert-elasticsearch-index-template.json) | 创建新索引模板时使用的基础配置 |
+| [prometheusalert-grafana-dashboard.json](example/templates/prometheusalert-grafana-dashboard.json) | Grafana Dashboard 导入文件 |
+
+在能访问 Elasticsearch 的机器上，将前三个 ES 配置文件放在同一目录。安装 `curl` 和 `jq` 后执行脚本。
+
+```bash
+cd example/templates
+export ES_URL="http://127.0.0.1:9200"
+bash prometheusalert-elasticsearch-setup.sh "$ES_URL"
+```
+
+如果 ES 开启认证，可在执行脚本前设置 `ES_USERNAME`、`ES_PASSWORD`，或者设置 `ES_API_KEY`。可以通过 `bash prometheusalert-elasticsearch-setup.sh --help` 查看参数。手工执行 curl 查询时，也需要按 ES 的认证方式添加认证参数。
+
+脚本会自动完成以下操作。
+
+1. 查找下个月索引实际匹配的 composable index template。
+2. 如果已有 PrometheusAlert 专用模板，例如 `prometheusalert-template`，备份并合并 Runtime Mapping，保留原模板的优先级、匹配规则、settings、aliases、其他 mappings 和组件模板配置。备份默认写入当前目录下的 `prometheusalert-es-backups/`，可通过 `ES_BACKUP_DIR` 指定位置。
+3. 如果没有专用模板，则创建 `prometheusalert-grafana-runtime`，自动选择高于现有模板的优先级；如果原模板为通用模板，则继承其配置并将新模板的匹配范围限定为 `prometheusalert-*`。
+4. 更新现有打开状态的告警索引，并模拟验证下个月的索引配置。
+5. 验证运行时字段可搜索、可聚合，并查询实际告警样本。
+
+脚本可重复执行。对于已有匹配模板导致的 `400 illegal_argument_exception` 优先级冲突，直接运行脚本即可自动合并现有专用模板。
+
+#### 3. 在 Grafana 中配置 Elasticsearch 数据源并导入 Dashboard
+
+在 Grafana 中进入 **Connections → Data sources → Add new data source**，选择 Elasticsearch 并填写以下配置。
+
+| 配置项 | 值 |
+| --- | --- |
+| URL | `http://127.0.0.1:9200`（替换为 Grafana 实际可访问的 ES 地址） |
+| Index name | `prometheusalert-*` |
+| Pattern | No pattern（使用索引通配符） |
+| Time field name | `@timestamp` |
+
+按 ES 的认证配置填写用户名和密码或其他认证参数，然后点击 **Save & test**。
+
+进入 **Dashboards → Import**，上传 [Grafana Dashboard JSON](example/templates/prometheusalert-grafana-dashboard.json)，选择刚创建的 Elasticsearch 数据源并导入。更新模板时可以重新导入同一个 JSON 并覆盖已有 Dashboard。
+
+Dashboard 提供服务名称、告警级别、告警实例和触发 / 恢复状态四个筛选器，包含告警记录总数、触发和恢复数量、通知失败数量、历史告警曲线、级别与发送状态分布、服务及实例排行、告警详情等 12 个面板。告警级别使用固定配色，`warning` 为黄色、`critical` 为红色、`info` 为蓝色。
+
+#### 4. 告警字段和统计口径
+
+| ES 字段 | 来源及含义 |
+| --- | --- |
+| `alert_service` | 告警标签 `middleware`，缺失或为空时显示 `-` |
+| `alert_severity` | 告警标签 `severity` |
+| `alert_instance` | 告警标签 `instance` |
+| `alert_state` | 原始告警状态 `firing`（触发）或 `resolved`（恢复） |
+| `alert_name` | 告警标签 `alertname` |
+| `status` | 通知发送状态，例如 `success`、`failed`、`muted` |
+| `channel` | 通知渠道，例如 `tg` |
+| `@timestamp` | PrometheusAlert 写入记录的时间 |
+
+如需按服务名称统计，可在 Prometheus 的目标配置中增加 `middleware` 标签。以下示例将目标标识为 `redis-prod`。
+
+```yaml
+static_configs:
+  - targets:
+      - 192.168.1.10:9100
+    labels:
+      service: Middleware
+      middleware: redis-prod
+      env: Production
+```
+
+确保告警规则保留该标签。历史告警如果缺少 `middleware`，服务名称会显示为 `-`。
+
+统计以 Elasticsearch 通知记录为单位，重复通知、多渠道发送都会产生各自的记录。建议 Prometheus 告警采用默认的逐条拆分模式（`split` 不设置为 `false`），使每条通知记录中的服务、实例和状态对应同一条告警。未拆分的分组通知可能包含多个标签值。
+
+#### 5. 查询验证与故障排查
+
+如果 Grafana 导入后显示 0 条记录，先确认时间范围覆盖实际告警记录，并检查 ES 数据源连通性和 `AlertRecord`、`alert_to_es` 开关。然后检查 Runtime Mapping 是否已经生效。
+
+```bash
+curl -fsS "$ES_URL/prometheusalert-*/_count?pretty"
+
+curl -fsS -X POST "$ES_URL/prometheusalert-*/_search?pretty" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "size": 5,
+    "_source": false,
+    "fields": [
+      "@timestamp",
+      "alert_service",
+      "alert_severity",
+      "alert_instance",
+      "alert_state",
+      "alert_name"
+    ],
+    "query": {"term": {"source.keyword": "Prometheus"}},
+    "sort": [{"@timestamp": "desc"}]
+  }'
+```
+
+使用以下命令查看当前索引模板及其优先级。
+
+```bash
+curl -fsS "$ES_URL/_index_template?filter_path=index_templates.name,index_templates.index_template.index_patterns,index_templates.index_template.priority&pretty"
+```
+
+如果历史数据存在但查询结果缺少运行时字段，重新执行第 2 步的初始化脚本，再刷新 Grafana。新增或调整 Runtime Mapping 后也可以使用同一个脚本同步现有索引和未来月份的索引模板。
+
+<br/>
+
 ### Telegram 恢复通知显示指标值
 
 1. 在 PrometheusAlert 的 `conf/app.conf` 中设置 `prometheus_recovery_url = http://prometheus-operated.monitoring.svc:9090`，并替换为实际的 Prometheus 服务地址。使用镜像自带配置时，也可设置容器环境变量 `PROMETHEUS_RECOVERY_URL`。
@@ -252,6 +400,7 @@ PrometheusAlert 具备如下特性：
  - 增加支持阿里云-云监控告警
  - 增加随机轮询，目前仅针对ddurl，fsurl，wxurl有效，默认情况下如果上述Url配置的是多个地址，则多个地址全部发送，如开启该选项，则从多个地址中随机取一个地址发送，主要是为了避免消息发送频率过高导致触发部分机器人拦截消息
  - 增加支持将 Prometheus 告警记录写入到 ES7.x 和 ES 8.x，可通过 Kibana 进行界面查看告警记录和配置表格导出。
+ - 提供 Elasticsearch Runtime Mapping 初始化脚本和 Grafana 历史告警分析 Dashboard，支持按服务、级别、实例和触发/恢复状态筛选统计。
  - 增加支持将Gitlab webhook event推送到企微和钉钉。
  - 增加告警路由和告警记录功能，可通过页面查看告警历史和操作告警消息路由。
  - 增加告警语音播报插件。
@@ -316,6 +465,7 @@ PrometheusAlert 具备如下特性：
   * [Bark告警配置](doc/readme/conf-bark.md)
   * [百度Hi(如流)告警配置](doc/readme/conf-ruliu.md)
   * [告警记录-ES接入配置](doc/readme/conf-es.md)
+  * [Elasticsearch 和 Grafana 历史告警分析](#elasticsearch-和-grafana-历史告警分析)
   * [语音播报](doc/readme/conf-voice.md)
   * [飞书机器人应用](doc/readme/conf-feishuapp.md)
   * [告警消息转发至Kafka配置](doc/readme/conf-kafka.md)
