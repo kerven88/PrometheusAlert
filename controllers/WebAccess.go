@@ -23,6 +23,7 @@ var consoleMenus = []consoleMenu{
 	{"markdown", "模板测试", "/markdowntest"},
 	{"router", "告警路由", "/alertrouter"},
 	{"test", "告警测试", "/test"},
+	{"policies", "告警降噪", "/policies"},
 	{"record", "告警记录", "/record"},
 	{"oncall", "值班管理", "/oncall"},
 	{"logs", "服务日志", "/servicelog"},

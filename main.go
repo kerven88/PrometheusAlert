@@ -5,6 +5,7 @@ import (
 	_ "PrometheusAlert/routers"
 	"os"
 	"path"
+	"time"
 
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/robfig/cron/v3"
@@ -110,7 +111,7 @@ func init() {
 		}
 	}
 	// 注册模型
-	orm.RegisterModel(new(models.PrometheusAlertDB), new(models.AlertRecord), new(models.AlertRouter), new(models.SysConfig), new(models.AlertSilence), new(models.WebAccess))
+	orm.RegisterModel(new(models.PrometheusAlertDB), new(models.AlertRecord), new(models.AlertRouter), new(models.SysConfig), new(models.AlertSilence), new(models.AlertPolicy), new(models.PolicyWindow), new(models.WebAccess))
 	err := orm.RunSyncdb("default", false, true)
 	if err != nil {
 		logs.Error(err)
@@ -137,6 +138,14 @@ func main() {
 		logs.SetLogger(logtype, `{"filename":"`+logpath+`"}`)
 	}
 
+	// 定期清理过期的降噪窗口
+	go func() {
+		ticker := time.NewTicker(time.Minute)
+		defer ticker.Stop()
+		for range ticker.C {
+			models.CleanPolicyWindows()
+		}
+	}()
 	// 定时删除日志
 	RecordLive, _ := beego.AppConfig.Int("RecordLive")
 	if RecordLive == 1 {

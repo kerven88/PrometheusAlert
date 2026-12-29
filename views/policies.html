@@ -1,0 +1,162 @@
+{{template "main" .}}
+{{template "consoleNav" "告警管理"}}
+<div class="content-wrapper">
+  <section class="content-header d-flex justify-content-between align-items-center">
+    <h1>告警降噪</h1>
+    <button class="btn btn-primary" id="create"><i class="fas fa-plus mr-1"></i> 新建规则</button>
+  </section>
+  <section class="content">
+    <p class="text-muted">仅处理 Prometheus 通知。先静默，再抑制，最后收敛。同类规则按创建顺序执行。</p>
+    <div class="card">
+      <div class="card-header bg-navy"><h3 class="card-title">降噪规则</h3></div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead><tr><th>规则名称</th><th>类型</th><th>目标标签</th><th>生效条件</th><th>状态</th><th>操作</th></tr></thead>
+          <tbody id="rules"></tbody>
+        </table>
+      </div>
+    </div>
+    <p class="small text-muted">抑制和收敛按 Alertmanager 来源、接收器及 Webhook 地址分别计时。时间窗保存在数据库中，重启后继续计时，连接同一数据库的实例共享状态。编辑或停用规则会清除其窗口。</p>
+    <div class="card">
+      <div class="card-header bg-navy"><h3 class="card-title">从告警记录设置的静默</h3>
+        {{if .Menus.record}}<a class="float-right text-white" href="/record">查看告警记录 →</a>{{end}}
+      </div>
+      <div class="table-responsive">
+        <table class="table mb-0"><thead><tr><th>来源</th><th>匹配标签</th><th>范围</th><th>截止时间</th><th>操作</th></tr></thead>
+          <tbody id="muted"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+<div class="modal fade" id="editor" tabindex="-1" aria-labelledby="editorTitle">
+  <div class="modal-dialog modal-lg"><form class="modal-content" id="policy">
+    <div class="modal-header"><h5 class="modal-title" id="editorTitle">新建规则</h5>
+      <button type="button" class="close" data-dismiss="modal" aria-label="关闭">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" name="id" value="0">
+      <div class="form-row">
+        <div class="form-group col-sm-8"><label for="name">规则名称</label>
+          <input class="form-control" id="name" name="name" required maxlength="80" placeholder="例如：生产环境节点维护"></div>
+        <div class="form-group col-sm-4"><label for="kind">类型</label>
+          <select class="form-control" id="kind" name="kind"><option value="silence">静默</option><option value="inhibit">抑制</option><option value="group">收敛</option></select></div>
+      </div>
+      <p class="bg-light p-2" id="hint"></p>
+      <div class="form-row">
+        <div class="form-group col" id="causeBox"><label for="cause">源告警标签</label>
+          <textarea class="form-control" id="cause" name="cause" rows="3" placeholder="alertname=NodeDown"></textarea></div>
+        <div class="form-group col"><label for="target">目标告警标签</label>
+          <textarea class="form-control" id="target" name="target" rows="3" required placeholder="alertname=HighCPU&#10;env=prod"></textarea></div>
+      </div>
+      <p class="small text-muted">每行一个 标签名=值，所有条件须同时精确匹配。规则适用于所有 Prometheus 来源。</p>
+      <div class="form-row">
+        <div class="form-group col-sm-7" id="groupBox"><label for="group">分组标签名</label>
+          <input class="form-control" id="group" name="group" value="instance">
+          <small>用英文逗号分隔，例如 cluster,instance。缺少分组标签时放行。</small></div>
+        <div class="form-group col-sm-5"><label for="minutes" id="duration"></label>
+          <input class="form-control" type="number" min="1" max="43200" required name="minutes" id="minutes" value="30"></div>
+      </div>
+      <div role="alert" id="error" class="text-danger"></div>
+    </div>
+    <div class="modal-footer"><button type="button" data-dismiss="modal" class="btn btn-default">取消</button>
+      <button class="btn btn-primary" type="submit">保存规则</button></div>
+  </form></div>
+</div>
+{{template "endhtml"}}
+<script>
+$(function(){
+  const rows = {{.Policies}} || [];
+  const muted = {{.Muted}} || [];
+  const csrf = {{.CSRF}};
+  const types = {
+    silence: ['静默','静默时长','暂停目标的触发和恢复通知。每次保存都会从当前时间重新计时。'],
+    inhibit: ['抑制','源告警有效期','同组源告警触发时，暂停目标的触发通知。源告警重复触发会续期，恢复或超时后解除抑制。'],
+    group: ['收敛','收敛窗口','每组仅转发窗口内首条触发通知，后续触发不补发。恢复通知正常转发。']
+  };
+  function change(data){
+    data.csrf = csrf;
+    $('#policy :submit').prop('disabled',true);
+    $.ajax({url:'/policies',type:'POST',data:data,dataType:'json'})
+      .done(function(){ location.reload(); })
+      .fail(function(xhr){
+        const msg = xhr.responseText && xhr.responseText.length < 200 ? xhr.responseText : '操作失败，请刷新页面后重试';
+        if ($('#editor').hasClass('show')) $('#error').text(msg);
+        else window.alert(msg);
+        $('#policy :submit').prop('disabled',false);
+      });
+  }
+  function button(cell,label,fn,danger){
+    $('<button type="button" class="btn btn-sm mr-1">').addClass(danger?'btn-outline-danger':'btn-outline-primary').text(label).click(fn).appendTo(cell);
+  }
+  function cell(row,value){
+    return $('<td class="align-middle text-break">').css('white-space','pre-line').text(value || '').appendTo(row);
+  }
+  function empty(target,n,msg){
+    $('<tr>').append($('<td class="text-center text-muted py-4">').attr('colspan',n).text(msg)).appendTo(target);
+  }
+  if (!rows.length) empty('#rules',6,'暂无规则。点击“新建规则”设置静默、抑制或收敛。');
+  rows.forEach(function(p){
+    const row = $('<tr>').appendTo('#rules');
+    cell(row,p.Name);
+    cell(row,types[p.Kind][0]);
+    cell(row,p.Target);
+    const expired = p.Until && p.Until*1000 <= Date.now();
+    cell(row,p.Until ? '截至 '+new Date(p.Until*1000).toLocaleString() :
+      (p.Cause?'源：'+p.Cause+'\n':'')+'分组：'+p.GroupBy+' · '+p.Minutes+' 分钟');
+    cell(row).append($('<span class="badge p-2">').addClass(expired || !p.Enabled?'badge-secondary':'badge-success')
+      .text(expired?'已到期':p.Enabled?'生效中':'已停用'));
+    const actions = cell(row).addClass('text-nowrap');
+    button(actions,'编辑',function(){ edit(p); });
+    if (!expired) button(actions,p.Enabled?'停用':'启用',function(){
+      change({id:p.Id,action:p.Enabled?'disable':'enable'});
+    });
+    button(actions,'删除',function(){
+      if (confirm('删除规则“'+p.Name+'”？')) change({id:p.Id,action:'delete'});
+    },true);
+  });
+  if (!muted.length) empty('#muted',5,'当前没有从告警记录设置的静默');
+  muted.forEach(function(p){
+    const scope = JSON.parse(p.Scope);
+    const row = $('<tr>').appendTo('#muted');
+    cell(row,scope.Source || '未提供');
+    cell(row,Object.keys(scope.Labels).map(k=>k+'='+scope.Labels[k]).join('\n'));
+    cell(row,scope.StartsAt?'仅本次触发 · '+new Date(scope.StartsAt).toLocaleString():'匹配标签');
+    cell(row,new Date(p.ExpiresAt).toLocaleString());
+    button(cell(row),'解除静默',function(){
+      if (confirm('解除这条静默？')) change({id:0,action:'revoke',key:p.Key});
+    },true);
+  });
+  $('#kind').change(function(){
+    const kind = this.value;
+    $('#causeBox').toggle(kind==='inhibit').find('textarea').prop('required',kind==='inhibit');
+    $('#groupBox').toggle(kind!=='silence').find('input').prop('required',kind!=='silence');
+    $('#duration').text(types[kind][1]+'（分钟）');
+    $('#hint').text(types[kind][2]);
+  });
+  function edit(p){
+    $('#policy')[0].reset();
+    $('#error').empty();
+    $('#editorTitle').text(p?'编辑规则':'新建规则');
+    if (p) {
+      $('[name=id]','#policy').val(p.Id);
+      $('#name').val(p.Name);
+      $('#kind').val(p.Kind);
+      $('#target').val(p.Target);
+      $('#cause').val(p.Cause);
+      $('#group').val(p.GroupBy || 'instance');
+      $('#minutes').val(p.Minutes);
+    }
+    $('#kind').trigger('change');
+    $('#editor').modal('show');
+  }
+  $('#create').click(function(){ edit(); });
+  $('#policy').submit(function(e){
+    e.preventDefault();
+    const data = {action:'save'};
+    $(this).serializeArray().forEach(f=>data[f.name]=f.value);
+    change(data);
+  });
+});
+</script>
+{{template "jshtml"}}

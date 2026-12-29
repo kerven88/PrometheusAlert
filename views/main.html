@@ -83,7 +83,7 @@
           </li>
           {{end}}
 		  
-          {{if (or .Menus.router .Menus.test .Menus.record)}}
+          {{if (or .Menus.router .Menus.test .Menus.record .Menus.policies)}}
           <li {{if .IsAlertManageMenu}}class="nav-item menu-open"{{else}}class="nav-item"{{end}}>
             <a href="#" {{if .IsAlertManageMenu}}class="nav-link active"{{else}}class="nav-link"{{end}}>
               <i class="nav-icon fa fa-bell"></i>
@@ -113,6 +113,14 @@
               </li>
               {{end}}
 
+              {{if .Menus.policies}}
+              <li class="nav-item">
+                <a href="/policies" class="nav-link {{if .IsPolicies}}active{{end}}">
+                  <i class="fas fa-filter nav-icon"></i>
+                  <p>告警降噪</p>
+                </a>
+              </li>
+              {{end}}
               {{if .Menus.record}}
               <li class="nav-item">
                 <a href="/record" {{if .IsRecord}}class="nav-link active"{{else}}class="nav-link"{{end}}>

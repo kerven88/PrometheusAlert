@@ -22,6 +22,7 @@ func init() {
 	beego.Router("/test", &controllers.MainController{}, "get:Test")
 	beego.Router("/markdowntest", &controllers.MainController{}, "get,post:MarkdownTest")
 
+	beego.Router("/policies", &controllers.MainController{}, "get:Policies;post:ChangePolicy")
 	beego.Router("/record", &controllers.MainController{}, "get:Record")
 	beego.Router("/record/data", &controllers.MainController{}, "get:RecordData")
 	beego.Router("/record/filters", &controllers.MainController{}, "get:RecordFilters")

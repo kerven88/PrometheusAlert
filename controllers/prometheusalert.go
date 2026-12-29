@@ -220,10 +220,10 @@ func (c *PrometheusAlertController) PrometheusAlert() {
 					if beego.AppConfig.String("AlertRecord") == "1" {
 						p_alertmanager_json["alerts"] = muted
 						payload, _ := json.Marshal(p_alertmanager_json)
-						models.AddRecord("Prometheus", pMsg.Type, "muted", "命中静音规则，未发送", "已静音", string(payload))
+						models.AddRecord("Prometheus", pMsg.Type, "muted", "命中静默规则，未发送", "已静默", string(payload))
 					}
 					if len(kept) == 0 {
-						c.Data["json"] = "已静音"
+						c.Data["json"] = "已静默"
 						c.ServeJSON()
 						return
 					}
@@ -238,6 +238,11 @@ func (c *PrometheusAlertController) PrometheusAlert() {
 					}
 					p_json = p_alertmanager_json
 				}
+			}
+			if result := applyPolicies(p_alertmanager_json, c.Ctx.Request.URL.String(), pMsg.Type); result != "" {
+				c.Data["json"] = result
+				c.ServeJSON()
+				return
 			}
 			enrichPrometheusRecoveries(c.Ctx.Request.Context(), p_alertmanager_json,
 				strings.TrimSpace(beego.AppConfig.String("prometheus_recovery_url")), logsign)
