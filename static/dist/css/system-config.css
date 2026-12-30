@@ -1,0 +1,67 @@
+.settings {
+  --accent: #245dcc;
+  --line: #dce3ee;
+  max-width: 1360px;
+  margin: auto;
+  padding: 22px 26px;
+  color: #20314b;
+  font-size: 14px;
+}
+.settings-head, .settings-categories, .settings-sections {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.settings-head h1 { margin: 0 auto 0 0; font-size: 23px; font-weight: 600; }
+.settings-head .btn { background: var(--accent); border: 0; font-size: 14px; padding: 8px 16px; border-radius: 6px; }
+.settings-head .btn:hover { background: #1648ae; }
+.settings .settings-search {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: #708098;
+  padding: 6px 11px;
+  gap: 8px;
+}
+.settings-search:focus-within { outline: 2px solid #92b4ff; }
+.settings-search input { background: transparent; border: 0; outline: 0; width: 100%; min-width: 0; }
+.settings-categories { margin-top: 12px; border-bottom: 1px solid #d5dfea; gap: 26px; }
+.settings nav button { color: #50617a; background: transparent; border: 0; }
+.settings-categories button { padding: 11px 1px; font-size: 15px; margin-bottom: -1px; box-shadow: inset 0 -3px transparent; }
+.settings nav button:hover, .settings nav [aria-pressed=true] { color: var(--accent); }
+.settings-categories [aria-pressed=true] { box-shadow: inset 0 -3px currentColor; font-weight: 600; }
+.settings-sections { gap: 5px; padding: 14px 0; }
+.settings-sections button { border-radius: 6px; padding: 7px 11px; }
+.settings-sections button:hover { background: #edf1f7; }
+.settings .settings-sections [aria-pressed=true] { background: #dfeaff; font-weight: 600; }
+.settings-missing { padding: 32px; text-align: center; color: #65758c; }
+.settings .card { border: 1px solid var(--line); border-radius: 10px; box-shadow: none; margin: 0; }
+.settings .card-header { padding: 14px 18px; border-color: var(--line); }
+.settings h3.card-title { font-size: 16px; font-weight: 600; }
+.settings h3 i { color: var(--accent); }
+.settings .card-body { padding: 14px 18px 2px; }
+.settings .card .card { border-radius: 6px; margin-bottom: 12px; }
+.settings .card .card-header:has(h5) { padding: 10px 14px; background: #f6f9fd; }
+.settings h5.card-title { font-size: 14px; font-weight: 600; }
+.settings .form-group { margin-bottom: 12px; overflow-wrap: anywhere; }
+.settings .form-group > label { font-size: 13px; font-weight: 500; margin-bottom: 4px; }
+.settings .form-control { font-size: 14px; height: 35px; border-radius: 5px; border-color: #cfd9e7; }
+.settings .form-control:focus { border-color: var(--accent); box-shadow: 0 0 0 2px #245dcc14; }
+.settings .form-text { font-size: 12px; }
+@media (max-width: 980px) {
+  .settings { padding: 16px; }
+  .settings .col-sm-3, .settings .col-sm-4 { flex: 0 0 50%; max-width: 50%; }
+}
+@media (max-width: 680px) {
+  .settings { padding: 14px 12px; }
+  .settings-search { order: 3; width: 100%; }
+  .settings-categories { gap: 0; justify-content: space-between; }
+  .settings-categories button { font-size: 13px; }
+  .settings-sections button { font-size: 13px; padding: 5px 6px; }
+  .settings .row > [class*="col-sm-"] { flex: 0 0 100%; max-width: 100%; }
+  .settings .card-body { padding: 12px 12px 0; }
+}
