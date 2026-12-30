@@ -51,3 +51,7 @@ TG_CHANNAME=xxxxx
         node_memory_MemTotal_bytes{job={{ printf "%q" $labels.job }},instance={{ printf "%q" $labels.instance }}}
       )) / 100
 ```
+
+## MySQL 8.x 行锁诊断
+
+参见 [采集器配置、授权和验证](../../internal/rowlocks/README.md)。启用后，MySQLRowLockWait、MySQLRowLockBlocking 和 MySQLRowLockTotalTimeHigh 触发通知可附带最近五分钟采到的阻塞事务、等待事务和 SQL 摘要。

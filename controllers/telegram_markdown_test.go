@@ -44,3 +44,26 @@ func TestTelegramPrometheusTemplate(t *testing.T) {
 		}
 	}
 }
+
+func TestRowLockTelegramRecovery(t *testing.T) {
+	tpl, err := os.ReadFile("../example/templates/prometheus-tg.tmpl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"MySQLRowLockWait", "MySQLRowLockBlocking", "MySQLRowLockTotalTimeHigh"} {
+		alert := map[string]interface{}{
+			"labels":      map[string]string{"alertname": name, "instance": "db:3306"},
+			"annotations": map[string]string{"recovery_query": "metric", "recovery_unit": " ms"},
+			"recovery":    map[string]string{"status": "ok", "triggerValue": "52", "value": "12"},
+		}
+		for _, status := range []string{"firing", "resolved"} {
+			alert["status"] = status
+			// Substitute a fixed diagnostic to test the same template without starting a live collector.
+			fixture := strings.Replace(string(tpl), "mysqlRowLocks .labels.instance", `"至少 130 ms"`, 1)
+			err, msg := TransformAlertMessage(map[string]interface{}{"alerts": []interface{}{alert}}, fixture)
+			if err != nil || strings.Contains(msg, "至少 130 ms") != (status == "firing") || strings.Contains(msg, "触发告警值: 52 ms，恢复值: 12 ms") != (status == "resolved") {
+				t.Fatalf("%s %v %s", name, err, msg)
+			}
+		}
+	}
+}

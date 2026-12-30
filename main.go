@@ -1,6 +1,7 @@
 package main
 
 import (
+	"PrometheusAlert/internal/rowlocks"
 	"PrometheusAlert/models"
 	_ "PrometheusAlert/routers"
 	"os"
@@ -130,6 +131,7 @@ func (f *CustomAccessLogFilter) Filter(ctx *beecontext.Context) bool {
 }
 
 func main() {
+	rowlocks.Start()
 	logtype := beego.AppConfig.String("logtype")
 	if logtype == "console" {
 		logs.SetLogger(logtype)

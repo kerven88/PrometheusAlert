@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"PrometheusAlert/internal/rowlocks"
 	"PrometheusAlert/models"
 	"bytes"
 	"encoding/json"
@@ -519,6 +520,7 @@ func TransformAlertMessage(p_json interface{}, tpltext string) (error error, msg
 			return strings.Join(s, sep)
 		},
 		"match":      regexp.MatchString,
+		"mysqlRowLocks": rowlocks.Report,
 		"tgMarkdown": escapeTelegramMarkdown,
 		"tgCode":     telegramMarkdownCode,
 		"safeHtml": func(text string) tmplhtml.HTML {

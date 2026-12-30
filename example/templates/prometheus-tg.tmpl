@@ -10,7 +10,10 @@
 *开始时间:* {{ .startsAt | tgCode }}
 *告警摘要:* {{ .annotations.summary | tgMarkdown }}
 *告警详情:* {{ .annotations.description | tgMarkdown }}
-
+{{ if eq .labels.alertname "MySQLRowLockWait" "MySQLRowLockBlocking" "MySQLRowLockTotalTimeHigh" }}{{ with mysqlRowLocks .labels.instance }}
+*最近 5 分钟行锁采样（按观测时长取前 3 条）*
+{{ . | tgMarkdown }}
+{{ end }}{{ end }}
 {{ else }}
 ✅ *Prometheus 告警恢复*
 
