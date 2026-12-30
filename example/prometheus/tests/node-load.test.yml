@@ -1,0 +1,82 @@
+rule_files:
+  - ../node-load.rules.yml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'node_load5{job="ec2-middleware",instance="host:9100",node="host",middleware="postgres"}'
+        values: '6.0+0x3 8.92+0x3 0'
+      - series: 'node_cpu_seconds_total{job="ec2-middleware",instance="host:9100",node="host",middleware="postgres",mode="idle",cpu="0"}'
+        values: '0+10x8'
+      - series: 'node_cpu_seconds_total{job="ec2-middleware",instance="host:9100",node="host",middleware="postgres",mode="idle",cpu="1"}'
+        values: '0+10x8'
+      - series: 'node_cpu_seconds_total{job="ec2-middleware",instance="host:9100",node="host",middleware="postgres",mode="idle",cpu="2"}'
+        values: '0+10x8'
+      - series: 'node_cpu_seconds_total{job="ec2-middleware",instance="host:9100",node="host",middleware="postgres",mode="idle",cpu="3"}'
+        values: '0+10x8'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: NodeLoad15High
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: NodeLoad15High
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: NodeLoad15High
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: ec2-middleware
+              instance: host:9100
+              node: host
+              middleware: postgres
+            exp_annotations:
+              summary: 节点系统负载过高
+              description: |-
+                节点 host:9100 的 5 分钟平均负载已连续 3 分钟超过告警阈值。
+                CPU 逻辑核心数：4 核
+                5 分钟平均负载：8.92
+                告警阈值：6.00（核心数 × 1.5）
+                当前倍数：2.23 倍
+              recovery_name: 5 分钟负载与 CPU 核数的比值
+              recovery_unit: " 倍"
+              recovery_query: |-
+                round(100 * (node_load5{ job="ec2-middleware",instance="host:9100",node="host",middleware="postgres"} / on (job, instance, node, middleware) group_left count by (job, instance, node, middleware) (node_cpu_seconds_total{ job="ec2-middleware",instance="host:9100",node="host",middleware="postgres",mode="idle"}))) / 100
+      - eval_time: 8m
+        alertname: NodeLoad15High
+        exp_alerts: []
+  - interval: 1m
+    input_series:
+      - series: 'node_load5{job="node-exporter",instance="host:9100"}'
+        values: '1.5+0x3 3+0x3 0'
+      - series: 'node_cpu_seconds_total{job="node-exporter",instance="host:9100",mode="idle",cpu="0"}'
+        values: '0+10x8'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: NodeLoad15High
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: NodeLoad15High
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: NodeLoad15High
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              job: node-exporter
+              instance: host:9100
+            exp_annotations:
+              summary: 节点系统负载过高
+              description: |-
+                节点 host:9100 的 5 分钟平均负载已连续 3 分钟超过告警阈值。
+                CPU 逻辑核心数：1 核
+                5 分钟平均负载：3.00
+                告警阈值：1.50（核心数 × 1.5）
+                当前倍数：3.00 倍
+              recovery_name: 5 分钟负载与 CPU 核数的比值
+              recovery_unit: " 倍"
+              recovery_query: |-
+                round(100 * (node_load5{ job="node-exporter",instance="host:9100",node="",middleware=""} / on (job, instance, node, middleware) group_left count by (job, instance, node, middleware) (node_cpu_seconds_total{ job="node-exporter",instance="host:9100",node="",middleware="",mode="idle"}))) / 100
+      - eval_time: 8m
+        alertname: NodeLoad15High
+        exp_alerts: []

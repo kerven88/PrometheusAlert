@@ -1,0 +1,30 @@
+groups:
+  - name: node-load
+    rules:
+      # 保留原告警名以兼容现有路由。实际使用 5 分钟平均负载。
+      - alert: NodeLoad15High
+        expr: |
+          node_load5{job=~"node-exporter|ec2-middleware"}
+          / on (job, instance, node, middleware) group_left
+          count by (job, instance, node, middleware) (
+            node_cpu_seconds_total{job=~"node-exporter|ec2-middleware",mode="idle"}
+          ) > 1.5
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: 节点系统负载过高
+          description: |-
+            {{- $selector := printf "job=%q,instance=%q,node=%q,middleware=%q" $labels.job $labels.instance (or $labels.node "") (or $labels.middleware "") -}}
+            {{- $cpus := query (printf "count(node_cpu_seconds_total{%s,mode=\"idle\"})" $selector) -}}
+            {{- $load := query (printf "node_load5{%s}" $selector) -}}
+            节点 {{ $labels.instance }} 的 5 分钟平均负载已连续 3 分钟超过告警阈值。
+            CPU 逻辑核心数：{{ with $cpus }}{{ printf "%.0f" (first . | value) }} 核{{ else }}不可用{{ end }}
+            5 分钟平均负载：{{ if eq (len $load) 1 }}{{ printf "%.2f" (first $load | value) }}{{ else }}不可用{{ end }}
+            告警阈值：{{ with $cpus }}{{ printf "%.2f" (query (printf "vector(%g * 1.5)" (first . | value)) | first | value) }}（核心数 × 1.5）{{ else }}不可用{{ end }}
+            当前倍数：{{ printf "%.2f" $value }} 倍
+          recovery_name: "5 分钟负载与 CPU 核数的比值"
+          recovery_unit: " 倍"
+          recovery_query: |-
+            {{- $selector := printf "job=%q,instance=%q,node=%q,middleware=%q" $labels.job $labels.instance (or $labels.node "") (or $labels.middleware "") -}}
+            round(100 * (node_load5{ {{ $selector }}} / on (job, instance, node, middleware) group_left count by (job, instance, node, middleware) (node_cpu_seconds_total{ {{ $selector }},mode="idle"}))) / 100
