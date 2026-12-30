@@ -7,6 +7,18 @@
   </section>
   <section class="content">
     <p class="text-muted">仅处理 Prometheus 通知。先静默，再抑制，最后收敛。同类规则按创建顺序执行。</p>
+    <details class="card" id="guide">
+      <summary class="card-header text-primary" style="cursor:pointer">
+        <strong>使用场景与配置示例</strong>
+        <span class="small text-muted ml-2">静默用于维护，抑制用于关联故障，收敛用于重复通知</span>
+      </summary>
+      <div class="card-body">
+        <div class="btn-group mb-3" id="guideKinds" role="group" aria-label="示例类型"></div>
+        <p id="guideHint"></p>
+        <div id="guideExamples"></div>
+        <small class="text-muted">示例仅填入表单。请对照实际告警标签修改，保存后才生效。</small>
+      </div>
+    </details>
     <div class="card">
       <div class="card-header bg-navy"><h3 class="card-title">降噪规则</h3></div>
       <div class="table-responsive">
@@ -42,11 +54,17 @@
         <div class="form-group col-sm-4"><label for="kind">类型</label>
           <select class="form-control" id="kind" name="kind"><option value="silence">静默</option><option value="inhibit">抑制</option><option value="group">收敛</option></select></div>
       </div>
-      <p class="bg-light p-2" id="hint"></p>
+      <div class="bg-light p-2 mb-3">
+        <p class="mb-1" id="hint"></p>
+        <details id="reference">
+          <summary class="text-primary" style="cursor:pointer">查看使用场景与配置示例</summary>
+          <div id="editorExamples"></div>
+        </details>
+      </div>
       <div class="form-row">
-        <div class="form-group col" id="causeBox"><label for="cause">源告警标签</label>
+        <div class="form-group col-12 col-sm" id="causeBox"><label for="cause">源告警标签</label>
           <textarea class="form-control" id="cause" name="cause" rows="3" placeholder="alertname=NodeDown"></textarea></div>
-        <div class="form-group col"><label for="target">目标告警标签</label>
+        <div class="form-group col-12 col-sm"><label for="target">目标告警标签</label>
           <textarea class="form-control" id="target" name="target" rows="3" required placeholder="alertname=HighCPU&#10;env=prod"></textarea></div>
       </div>
       <p class="small text-muted">每行一个 标签名=值，所有条件须同时精确匹配。规则适用于所有 Prometheus 来源。</p>
@@ -71,9 +89,76 @@ $(function(){
   const csrf = {{.CSRF}};
   const types = {
     silence: ['静默','静默时长','暂停目标的触发和恢复通知。每次保存都会从当前时间重新计时。'],
-    inhibit: ['抑制','源告警有效期','同组源告警触发时，暂停目标的触发通知。源告警重复触发会续期，恢复或超时后解除抑制。'],
+    inhibit: ['抑制','源告警有效期','收到源告警后，暂停同组目标的触发通知，恢复通知照常发送。源告警重复触发会续期，所有同组源告警恢复或超时后解除抑制。'],
     group: ['收敛','收敛窗口','每组仅转发窗口内首条触发通知，后续触发不补发。恢复通知正常转发。']
   };
+  const examples = {
+    silence: [
+      {name:'生产节点维护', target:'env=prod\nhost=node-01', minutes:60,
+       note:'重启 node-01 时，暂停这台生产节点的所有告警通知。其他节点不受影响。'},
+      {name:'支付服务发布', target:'alertname=HighLatency\nservice=payment\nenv=prod', minutes:15,
+       note:'发布期间只暂停支付服务的高延迟通知，服务不可用等告警仍可发送。'}
+    ],
+    inhibit: [
+      {name:'主机宕机时抑制 MySQL 不可用告警', cause:'alertname=NodeDown', target:'alertname=MysqlDown', group:'host', minutes:30,
+       note:'两条告警需带有相同的 host。主机和 MySQL 的 instance 常含不同端口，直接用它分组可能匹配不到。'},
+      {name:'CPU 严重告警抑制同实例警告', cause:'alertname=HighCPU\nseverity=critical', target:'alertname=HighCPU\nseverity=warning', group:'instance', minutes:15,
+       note:'同一实例同时超过两个阈值时，只通知严重告警。已发出的警告不会撤回。'}
+    ],
+    group: [
+      {name:'CPU 持续高负载', target:'alertname=HighCPU', group:'instance,severity', minutes:30,
+       note:'同一实例、同一级别每 5 分钟触发一次，30 分钟内只发首条。升级为 critical 时单独通知。'},
+      {name:'Kubernetes Pod 批量异常', target:'alertname=KubePodCrashLooping', group:'cluster,namespace', minutes:10,
+       note:'同一集群和命名空间内，100 个 Pod 同时异常只发首条。通知不汇总其余 Pod 的详情。'},
+      {name:'磁盘空间不足', target:'alertname=DiskSpaceLow', group:'instance,mountpoint,severity', minutes:60,
+       note:'按实例、挂载点和级别分别计时。/data 已告警时，根分区仍可单独通知。'}
+    ]
+  };
+  function showExamples(container,kind,inEditor){
+    container.empty();
+    examples[kind].forEach(function(example){
+      const section = $('<section class="border-top py-3">').appendTo(container);
+      $('<h6 class="font-weight-bold">').text(example.name).appendTo(section);
+      $('<p class="mb-2">').text(example.note).appendTo(section);
+      const fields = $('<dl class="row mb-1">').appendTo(section);
+      function field(label,value){
+        if (!value) return;
+        $('<dt class="col-sm-4 mb-1">').text(label).appendTo(fields);
+        $('<dd class="col-sm-8 mb-1 text-break">').append(
+          $('<code class="text-dark">').css('white-space','pre-wrap').text(value)
+        ).appendTo(fields);
+      }
+      field('源告警标签',example.cause);
+      field('目标告警标签',example.target);
+      field('分组标签名',example.group);
+      field(types[kind][1],example.minutes+' 分钟');
+      if (inEditor && $('#policy [name=id]').val() !== '0') return;
+      button(section,inEditor?'填入示例':'用此示例新建',function(){
+        if (!inEditor) edit();
+        else if (($('#name').val() || $('#target').val() || $('#cause').val() ||
+                  $('#group').val() !== 'instance' || $('#minutes').val() !== '30') &&
+                 !confirm('用示例替换当前表单内容？保存后才会生效。')) return;
+        $('#kind').val(kind).trigger('change');
+        $('#name').val(example.name);
+        $('#target').val(example.target);
+        $('#cause').val(example.cause || '');
+        $('#group').val(example.group || 'instance');
+        $('#minutes').val(example.minutes);
+        $('#reference').prop('open',false);
+        $('#hint').append($('<strong class="d-block mt-1">').text('已填入示例，请核对实际标签和时长后再保存。'));
+      });
+    });
+  }
+  Object.keys(types).forEach(function(kind){
+    $('<button type="button" class="btn btn-sm btn-outline-primary">').text(types[kind][0])
+      .appendTo('#guideKinds').click(function(){
+        $('#guideKinds button').removeClass('active').attr('aria-pressed','false');
+        $(this).addClass('active').attr('aria-pressed','true');
+        $('#guideHint').text(types[kind][2]);
+        showExamples($('#guideExamples'),kind,false);
+      });
+  });
+  $('#guideKinds button').first().click();
   function change(data){
     data.csrf = csrf;
     $('#policy :submit').prop('disabled',true);
@@ -133,13 +218,15 @@ $(function(){
     $('#groupBox').toggle(kind!=='silence').find('input').prop('required',kind!=='silence');
     $('#duration').text(types[kind][1]+'（分钟）');
     $('#hint').text(types[kind][2]);
+    showExamples($('#editorExamples'),kind,true);
   });
   function edit(p){
     $('#policy')[0].reset();
+    $('#policy [name=id]').val(p ? p.Id : 0);
+    $('#reference').prop('open',false);
     $('#error').empty();
     $('#editorTitle').text(p?'编辑规则':'新建规则');
     if (p) {
-      $('[name=id]','#policy').val(p.Id);
       $('#name').val(p.Name);
       $('#kind').val(p.Kind);
       $('#target').val(p.Target);
