@@ -10,6 +10,7 @@ import (
 const dashboardTrendDays = 7
 
 type DashboardTrendDay struct {
+	Date      string
 	Label     string
 	Recorded  int64
 	Delivered int64
@@ -25,6 +26,7 @@ func GetDashboardTrend(now time.Time) ([]DashboardTrendDay, error) {
 	args := make([]interface{}, 0, dashboardTrendDays+1)
 	for index := range days {
 		date := first.AddDate(0, 0, index)
+		days[index].Date = date.Format("2006-01-02")
 		days[index].Label = date.Format("01-02")
 		if index < len(days)-1 {
 			buckets += " WHEN created_time < ? THEN " + strconv.Itoa(index)
@@ -49,4 +51,20 @@ func GetDashboardTrend(now time.Time) ([]DashboardTrendDay, error) {
 		days[count.Bucket].Delivered = count.Delivered
 	}
 	return days, nil
+}
+
+// DashboardRecords uses the trend's local calendar boundaries, including DST changes.
+func DashboardRecords(day time.Time, offset int) ([]AlertRecord, bool, error) {
+	const size = 10
+	var rows []AlertRecord
+	_, err := orm.NewOrm().Raw(`SELECT created_time, alertname, alert_level, alert_status, summary, description, instance
+ FROM alert_record WHERE created_time >= ? AND created_time < ?
+ ORDER BY created_time DESC, id DESC LIMIT 11 OFFSET ?`, day, day.AddDate(0, 0, 1), offset).QueryRows(&rows)
+	for i := range rows {
+		rows[i].CreatedTime = rows[i].CreatedTime.In(day.Location())
+	}
+	if len(rows) > size {
+		return rows[:size], true, err
+	}
+	return rows, false, err
 }

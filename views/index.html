@@ -102,10 +102,22 @@
               <canvas id="alertTrendChart" role="img" aria-label="最近 7 天告警记录数与发送成功数"></canvas>
             </div>
             <details class="mt-2 small">
-              <summary>查看每日记录数</summary>
-              <table class="table table-sm mt-2 mb-0">
-                <thead><tr><th scope="col">日期</th><th scope="col">告警记录</th><th scope="col">发送成功</th></tr></thead>
-                <tbody>{{range .AlertTrend}}<tr><th scope="row">{{.Label}}</th><td>{{.Recorded}}</td><td>{{.Delivered}}</td></tr>{{end}}</tbody>
+              <summary>查看每日记录数{{if .Menus.record}}与告警明细{{end}}</summary>
+              <table class="table table-sm mt-2 mb-0" id="daily-alerts">
+                <thead><tr><th scope="col">日期</th><th scope="col">告警记录</th><th scope="col">发送成功</th>{{if .Menus.record}}<th scope="col">告警明细</th>{{end}}</tr></thead>
+                <tbody>
+                  {{range .AlertTrend}}
+                  <tr>
+                    <th scope="row">{{.Label}}</th><td>{{.Recorded}}</td><td>{{.Delivered}}</td>
+                    {{if $.Menus.record}}
+                    <td>{{if .Recorded}}<button type="button" class="btn btn-link btn-sm p-0" data-day="{{.Date}}" aria-expanded="false" aria-controls="alerts-{{.Date}}">查看告警</button>{{else}}暂无告警{{end}}</td>
+                    {{end}}
+                  </tr>
+                  {{if and $.Menus.record .Recorded}}
+                  <tr hidden id="alerts-{{.Date}}"><td colspan="4" class="bg-light px-3" aria-live="polite"></td></tr>
+                  {{end}}
+                  {{end}}
+                </tbody>
               </table>
             </details>
             {{else}}
@@ -262,6 +274,7 @@
   </div>
   <!-- /.content-wrapper -->
 {{template "endhtml"}}
+{{if .Menus.record}}<script src="/static/dist/js/daily-alerts.js"></script>{{end}}
 <script>
   $(function () {
     /* ChartJS Settings */
