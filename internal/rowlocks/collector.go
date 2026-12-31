@@ -60,6 +60,7 @@ func Start() {
 			log.Printf("invalid row lock DSN for %s", instance)
 			continue
 		}
+		cfg.Logger = &mysql.NopLogger{} // Report sanitized errors through retryState.
 		cfg.Timeout = 2 * time.Second
 		connector, err := mysql.NewConnector(cfg)
 		if err != nil {
@@ -73,16 +74,12 @@ func Start() {
 }
 
 func (h *history) run(instance string, db *sql.DB) {
-	var lastLog time.Time
+	var retry retryState
 	var p sampler
 	for {
 		start := time.Now()
 		previous := p.last
 		samples, interval, err := p.poll(db, start)
-		if err != nil {
-			p.active = nil
-			p.checkAt = time.Time{}
-		}
 		h.Lock()
 		h.failed = err != nil
 		if p.last != previous {
@@ -96,12 +93,18 @@ func (h *history) run(instance string, db *sql.DB) {
 			h.frames = append(h.frames, snapshot{start, samples})
 		}
 		h.Unlock()
-		if err != nil && time.Since(lastLog) >= time.Minute {
-			log.Printf("row lock sampling failed for %s (%T), check connectivity and privileges", instance, err)
-			lastLog = time.Now()
+		if delay := retry.finish(log.Default(), instance, p.stage, time.Now(), err); delay > 0 {
+			// Keep the deepest failed probe pending across intervening connection errors.
+			stage := p.stage
+			if p.retryStage == "statement_digests" || (stage == "global_status" && p.retryStage != "") {
+				stage = p.retryStage
+			}
+			p = sampler{retryStage: stage}
+			time.Sleep(delay)
+			continue
 		}
 		delay := interval - time.Since(start)
-		if delay <= 0 || err != nil {
+		if delay <= 0 {
 			delay = interval
 		}
 		time.Sleep(delay)

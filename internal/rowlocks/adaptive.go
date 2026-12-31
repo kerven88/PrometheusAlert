@@ -10,6 +10,7 @@ const fast = 100 * time.Millisecond
 
 type counters struct{ waits, ms, current uint64 }
 type sampler struct {
+	stage, retryStage               string
 	last                            *counters
 	checkAt, until, limit, cooldown time.Time
 	active                          map[key]sample
@@ -56,6 +57,7 @@ func (p *sampler) poll(db *sql.DB, now time.Time) ([]sample, time.Duration, erro
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	if !now.Before(p.checkAt) {
+		p.stage = "global_status"
 		c, err := readCounters(ctx, db)
 		if err != nil {
 			return nil, time.Second, err
@@ -65,10 +67,11 @@ func (p *sampler) poll(db *sql.DB, now time.Time) ([]sample, time.Duration, erro
 	interval := time.Second
 	if now.Before(p.until) {
 		interval = fast
-	} else if p.last.current == 0 {
+	} else if p.last.current == 0 && p.retryStage != "data_lock_waits" && p.retryStage != "statement_digests" {
 		p.active = nil
 		return nil, interval, nil
 	}
+	p.stage = "data_lock_waits"
 	rows, err := db.QueryContext(ctx, edges)
 	if err != nil {
 		return nil, time.Second, err
@@ -95,7 +98,9 @@ func (p *sampler) poll(db *sql.DB, now time.Time) ([]sample, time.Duration, erro
 		return nil, time.Second, err
 	}
 	observed := time.Now()
-	if needSQL {
+	// Recheck a failed detail query even if the original lock has cleared.
+	if needSQL || p.retryStage == "statement_digests" {
+		p.stage = "statement_digests"
 		details, err := collect(ctx, db)
 		if err != nil {
 			return nil, time.Second, err
@@ -114,6 +119,7 @@ func (p *sampler) poll(db *sql.DB, now time.Time) ([]sample, time.Duration, erro
 		}
 		out = append(out, s)
 	}
+	p.retryStage = ""
 	p.active = next
 	return out, interval, nil
 }
